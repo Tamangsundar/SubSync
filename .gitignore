@@ -1,0 +1,7 @@
+﻿build/
+dist/
+target/
+*.class
+*.war
+.vscode/
+nbproject/private/

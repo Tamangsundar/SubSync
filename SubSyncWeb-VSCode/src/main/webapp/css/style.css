@@ -1,0 +1,118 @@
+body {
+    background-color: #f4f6f9;
+    font-family: Arial, sans-serif;
+}
+
+.navbar-brand {
+    font-weight: bold;
+    letter-spacing: 0.5px;
+}
+
+.kpi-card {
+    border: none;
+    border-radius: 10px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+
+.table-card, .form-card {
+    border: none;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07);
+}
+
+.badge-due-soon {
+    background-color: #fff3cd;
+    color: #856404;
+    border: 1px solid #ffeeba;
+}
+
+.badge-active {
+    background-color: #d1e7dd;
+    color: #0f5132;
+}
+
+.badge-paused {
+    background-color: #e2e3e5;
+    color: #41464b;
+}
+
+/* Shared responsive authentication styling */
+body:has(.form-card) {
+    background: radial-gradient(circle at top, #1e2c48 0, #101828 55%, #0b1220 100%);
+    padding: 20px;
+}
+
+.form-card {
+    background: #1a2741;
+    color: #edf2f7;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 18px;
+    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.28);
+}
+
+.form-card .text-muted { color: #9ba7bb !important; }
+.form-card .form-label { color: #dbe2ef; }
+.form-card .form-control {
+    background: #111a2d;
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.12);
+}
+.form-card .form-control:focus { background: #111a2d; color: #fff; border-color: #7c7cff; box-shadow: 0 0 0 .2rem rgba(124,124,255,.15); }
+.form-card .form-control::placeholder { color: #7f8aa0; }
+.form-card a { color: #aab4ff; }
+.form-card .btn-primary { background: linear-gradient(135deg, #5b5bd6, #7c3aed); border: 0; }
+
+.subsync-pass-box { position: relative !important; width: 100%; }
+.subsync-pass-box .password-input { padding-right: 44px !important; }
+.password-toggle {
+    position: absolute !important;
+    top: 50% !important;
+    right: 10px !important;
+    transform: translateY(-50%) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 2rem !important;
+    height: 2rem !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: .375rem !important;
+    background: transparent !important;
+    color: #9ba7bb;
+    cursor: pointer !important;
+}
+.password-toggle:hover { color: #e2e8f0; }
+.password-toggle:focus-visible { outline: 2px solid #818cf8; outline-offset: 1px; }
+body.login-light .password-toggle { color: #64748b; }
+body.login-light .password-toggle:hover { color: #334155; }
+
+/* Shared responsive authentication styling */
+body.login-light:has(.form-card) {
+    background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 100%);
+}
+body.login-light .form-card {
+    background: #ffffff;
+    color: #1e293b;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 18px 45px rgba(15, 23, 42, 0.12);
+}
+body.login-light .form-card .text-muted { color: #64748b !important; }
+body.login-light .form-card .form-label { color: #334155; }
+body.login-light .form-card .form-control {
+    background: #ffffff;
+    color: #0f172a;
+    border-color: #cbd5e1;
+}
+body.login-light .form-card .form-control:focus {
+    background: #ffffff;
+    color: #0f172a;
+    border-color: #6366f1;
+    box-shadow: 0 0 0 .2rem rgba(99, 102, 241, .15);
+}
+body.login-light .form-card .form-control::placeholder { color: #94a3b8; }
+body.login-light .form-card a { color: #4f46e5; }
+
+@media (max-width: 480px) {
+    body:has(.form-card) { align-items:stretch!important; }
+    .form-card { width:100%!important; max-width:none!important; margin:auto 0; }
+}
