@@ -3,7 +3,7 @@ SUBSYNC WEB APPLICATION - VISUAL STUDIO CODE & TOMCAT SETUP
 
 1. EXTRACT & OPEN IN VS CODE
    - Extract `SubSyncWeb-VSCode.zip` to a folder without spaces, e.g. `C:\SubSyncWeb-VSCode`.
-   - Open VS Code -> File -> Open Folder -> select `C:\SubSyncWeb-VSCode`.
+   - Open VS Code -> File -> Open Folder -> select `C:\SubSyncWeb-VSCode\SubSyncWeb-VSCode` (the folder containing `pom.xml`).
 
 2. REQUIRED VS CODE EXTENSIONS
    - Extension Pack for Java (`vscjava.vscode-java-pack`)
@@ -17,17 +17,26 @@ SUBSYNC WEB APPLICATION - VISUAL STUDIO CODE & TOMCAT SETUP
      SUBSYNC_DB_USER=root
      SUBSYNC_DB_PASSWORD=<your-mysql-password>
    - Java system properties `subsync.db.url`, `subsync.db.user`, and `subsync.db.password` are also supported.
+   - For the local Tomcat scripts below, replace the placeholder in `local-tomcat-base/db-password.txt` with your local MySQL root password. This directory is ignored by Git. The app reads `conf/subsync-db.properties` from Tomcat's active `CATALINA_BASE`; its `subsync.db.password.file` entry points to this password file, so VS Code-managed Tomcat can use it too.
    - The demo administrator is `sundar@example.com` / `password123`. New passwords are salted and hashed; existing plain-text accounts are upgraded to a hash after their next successful login.
 
 4. BUILD WAR & RUN ON TOMCAT IN VS CODE
    - Option A (Maven WAR):
-     1. Open VS Code Terminal (`Ctrl + ~`) and run:
-        mvn clean package
-     2. In the left sidebar under **SERVERS** (from Community Server Connectors), start your **Apache Tomcat** server, right-click it -> **Add Deployment** -> select `target/SubSyncWeb.war`.
+     1. Open VS Code Terminal (`Ctrl + ~`) in the folder containing `pom.xml` and run:
+        mvn package
+     2. In the left sidebar under **SERVERS** (from Community Server Connectors), start your **Apache Tomcat** server, right-click it -> **Add Deployment** -> select `target/SubSync.war`.
    - Option B (Without Maven):
      1. Place `mysql-connector-j-8.x.x.jar` inside `src/main/webapp/WEB-INF/lib/`.
-     2. Right-click the project folder or `target/SubSyncWeb.war` and deploy to Tomcat.
-   - Open http://localhost:8080/SubSyncWeb/ in your browser.
+     2. Right-click the project folder or `target/SubSync.war` and deploy to Tomcat.
+   - The WAR is named `SubSync.war`, so Tomcat deploys it at `/SubSync`. Open http://localhost:8080/SubSync/ in your browser.
+
+   - Option C (Project-local Tomcat base):
+     1. Build from this project folder with `mvn package`.
+     2. Set `SUBSYNC_TOMCAT_HOME` if Tomcat is not installed at `C:\apache-tomcat-10.1.62\apache-tomcat-10.1.62`.
+     3. Enter your MySQL root password in `local-tomcat-base/db-password.txt`. Set `SUBSYNC_DB_USER_OVERRIDE` before startup only if you use a different MySQL account.
+     4. Run `./local-tomcat-base/start-tomcat.ps1`. It copies `target/SubSync.war` to this Tomcat base as `webapps/SubSync.war`, then starts Tomcat in the foreground.
+     5. Open http://localhost:8080/SubSync/. Press Ctrl+C in the Tomcat terminal to stop it, or run `./local-tomcat-base/stop-tomcat.ps1` from another terminal.
+     The Tomcat base lives outside Maven's `target/`, so `mvn clean` does not remove it.
 
 5. ESEWA / KHALTI PAYMENT GATEWAY SETUP
    - Set these environment variables before starting Tomcat:
@@ -36,7 +45,7 @@ SUBSYNC WEB APPLICATION - VISUAL STUDIO CODE & TOMCAT SETUP
      ESEWA_SECRET_KEY=<your-eSewa-sandbox-secret>
      KHALTI_ENV=sandbox
      KHALTI_SECRET_KEY=<your-Khalti-sandbox-secret>
-     APP_BASE_URL=http://localhost:8080/SubSyncWeb
+     APP_BASE_URL=http://localhost:8080/SubSync
    - eSewa sandbox currently uses EPAYTEST by default.
    - Khalti requires a sandbox secret key; the app redirects safely to configuration feedback if it is missing.
    - For production, change ESEWA_ENV and KHALTI_ENV to production and use merchant-issued credentials.
@@ -49,7 +58,7 @@ SUBSYNC WEB APPLICATION - VISUAL STUDIO CODE & TOMCAT SETUP
      SMTP_APP_PASSWORD=<gmail-app-password>
      SMTP_HOST=smtp.gmail.com
      SMTP_PORT=587
-     APP_BASE_URL=http://localhost:8080/SubSyncWeb
+     APP_BASE_URL=http://localhost:8080/SubSync
      EMAIL_MANUAL_TRIGGER_ENABLED=true
      SMTP_SSL=false
      SMTP_FROM=<verified-sender-address>
@@ -59,6 +68,6 @@ SUBSYNC WEB APPLICATION - VISUAL STUDIO CODE & TOMCAT SETUP
    - Create a Gmail App Password instead of using the normal account password.
    - Do not place SMTP credentials in HTML, JavaScript, source files or web.xml.
    - The app starts a daily reminder job for 8:00 AM Asia/Kathmandu.
-   - Development trigger: POST http://localhost:8080/SubSyncWeb/EmailReminderTriggerServlet
+   - Development trigger: POST http://localhost:8080/SubSync/EmailReminderTriggerServlet
    - The trigger is available only to an authenticated ADMIN account and only while EMAIL_MANUAL_TRIGGER_ENABLED=true.
    - notification_history prevents duplicate successful reminders for the same user, subscription, reminder type and due date.

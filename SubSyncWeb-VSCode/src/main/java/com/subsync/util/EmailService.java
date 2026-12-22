@@ -120,7 +120,7 @@ public class EmailService {
 
     private static String htmlTemplate(ReminderEmail email) {
         String remainingText = remainingText(email.remainingDays());
-        String baseUrl = env("APP_BASE_URL", "http://localhost:8080/SubSyncWeb").replaceAll("/$", "");
+        String baseUrl = env("APP_BASE_URL", "http://localhost:8080/SubSync").replaceAll("/$", "");
         String dashboardUrl = baseUrl + "/index.html";
 
         return "<!DOCTYPE html><html><body style='margin:0;background:#f1f5f9;font-family:Arial,sans-serif'>"
