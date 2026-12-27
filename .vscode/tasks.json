@@ -1,0 +1,45 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Build SubSync WAR",
+			"type": "shell",
+			"command": "mvn",
+			"args": [
+				"package",
+				"-DskipTests"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Start local SubSync Tomcat",
+			"type": "shell",
+			"command": "powershell.exe",
+			"args": [
+				"-NoProfile",
+				"-ExecutionPolicy",
+				"Bypass",
+				"-File",
+				"${workspaceFolder}\\local-tomcat-base\\start-tomcat.ps1"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Stop local SubSync Tomcat",
+			"type": "shell",
+			"command": "powershell.exe",
+			"args": [
+				"-NoProfile",
+				"-ExecutionPolicy",
+				"Bypass",
+				"-File",
+				"${workspaceFolder}\\local-tomcat-base\\stop-tomcat.ps1"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		}
+	]
+}
