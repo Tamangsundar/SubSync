@@ -36,7 +36,6 @@ public class EmailReminderSchedulerListener implements ServletContextListener {
        }
 
         EmailReminderScheduler scheduler = new EmailReminderScheduler();
-        long initialDelay = EmailReminderScheduler.calculateInitialDelaySeconds();
         newExecutor.scheduleAtFixedRate(() -> {
             if (!RUNNING.compareAndSet(false, true)) {
                 LOGGER.warning("Skipped overlapping SubSync reminder execution");
@@ -51,10 +50,9 @@ public class EmailReminderSchedulerListener implements ServletContextListener {
             } finally {
                 RUNNING.set(false);
             }
-        }, initialDelay, TimeUnit.DAYS.toSeconds(1), TimeUnit.SECONDS);
+        }, 0, 4, TimeUnit.HOURS);
 
-        LOGGER.info("SubSync email reminder scheduler started. First run in "
-                + initialDelay + " seconds (Asia/Kathmandu 8:00 AM).");
+        LOGGER.info("SubSync email reminder scheduler started. Next run in 4 hours.");
     }
 
     @Override

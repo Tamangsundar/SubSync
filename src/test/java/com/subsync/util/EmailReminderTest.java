@@ -11,7 +11,7 @@ class EmailReminderTest {
     @Test
     void reminderTypesMatchExactRules() {
         assertEquals("UPCOMING", EmailReminderScheduler.reminderType(7));
-        assertEquals("IMPORTANT", EmailReminderScheduler.reminderType(3));
+        assertEquals("IMPORTANT", EmailReminderScheduler.reminderType(2));
         assertEquals("URGENT", EmailReminderScheduler.reminderType(1));
         assertEquals("DUE_TODAY", EmailReminderScheduler.reminderType(0));
         assertEquals("OVERDUE", EmailReminderScheduler.reminderType(-1));
@@ -33,5 +33,12 @@ class EmailReminderTest {
                 "invalid-email", "Student", "Internet", "Internet",
                 1000, java.time.LocalDate.now(), 1, "High", "URGENT"));
         assertFalse(sent);
+    }
+
+    @Test
+    void dueTodayAndOverdueAreRecurring() {
+        assertTrue(EmailReminderScheduler.isRecurringReminder("DUE_TODAY"));
+        assertTrue(EmailReminderScheduler.isRecurringReminder("OVERDUE"));
+        assertFalse(EmailReminderScheduler.isRecurringReminder("IMPORTANT"));
     }
 }

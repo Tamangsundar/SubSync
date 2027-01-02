@@ -8,12 +8,19 @@ import jakarta.mail.Transport;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.Date;
 import java.util.Locale;
 import java.util.Properties;
 
 public class EmailService {
+
+    private static final Properties TOMCAT_SMTP_CONFIG = loadTomcatSmtpConfig();
 
     public record ReminderEmail(String recipientEmail, String recipientName, String itemName,
                                 String category, double amount, LocalDate dueDate,
@@ -50,23 +57,7 @@ public class EmailService {
             throw new IllegalStateException("SMTP_USERNAME and SMTP_APP_PASSWORD environment variables are required");
         }
 
-        Properties properties = new Properties();
-        properties.put("mail.smtp.host", env("SMTP_HOST", "smtp.gmail.com"));
-        properties.put("mail.smtp.port", env("SMTP_PORT", "587"));
-        properties.put("mail.smtp.auth", "true");
-
-        boolean ssl = Boolean.parseBoolean(env("SMTP_SSL", "false"));
-        if (ssl) {
-            properties.put("mail.smtp.ssl.enable", "true");
-            properties.put("mail.smtp.socketFactory.port", env("SMTP_PORT", "465"));
-            properties.put("mail.smtp.socketFactory.class", "javax.net.ssl.SSLSocketFactory");
-        } else {
-            properties.put("mail.smtp.starttls.enable", "true");
-            properties.put("mail.smtp.starttls.required", "true");
-        }
-
-        properties.put("mail.smtp.connectiontimeout", env("SMTP_CONNECTION_TIMEOUT", "10000"));
-        properties.put("mail.smtp.timeout", env("SMTP_READ_TIMEOUT", "10000"));
+        Properties properties = smtpProperties();
 
         String username = env("SMTP_USERNAME", "");
         String password = env("SMTP_APP_PASSWORD", "");
@@ -93,6 +84,54 @@ public class EmailService {
         } catch (Exception e) {
             throw new EmailDeliveryException("SMTP delivery failed: " + safeErrorMessage(e), e);
         }
+    }
+
+    public boolean sendTestEmail(String recipientEmail, String recipientName) {
+        if (!isValidEmail(recipientEmail)) {
+            return false;
+        }
+        if (!isConfigured()) {
+            throw new IllegalStateException("SMTP_USERNAME and SMTP_APP_PASSWORD environment variables are required");
+        }
+
+        Properties properties = smtpProperties();
+        String username = env("SMTP_USERNAME", "");
+        String password = env("SMTP_APP_PASSWORD", "");
+
+        Session session = Session.getInstance(properties, new Authenticator() {
+            @Override
+            protected PasswordAuthentication getPasswordAuthentication() {
+                return new PasswordAuthentication(username, password);
+            }
+        });
+
+        try {
+            MimeMessage message = new MimeMessage(session);
+            String fromAddress = env("SMTP_FROM", username);
+            message.setFrom(new InternetAddress(fromAddress, env("SMTP_FROM_NAME", "SubSync")));
+            message.setRecipients(Message.RecipientType.TO, InternetAddress.parse(recipientEmail, false));
+            message.setSubject("SubSync Gmail SMTP test", "UTF-8");
+            message.setSentDate(new Date());
+            message.setContent(
+                    "<!DOCTYPE html><html><body style='font-family:Arial,sans-serif'>"
+                    + "<h2 style='color:#312e81'>SubSync Gmail SMTP test</h2>"
+                    + "<p>Hello " + escape(recipientName) + ",</p>"
+                    + "<p>This test confirms that SubSync can send email reminders through your Gmail SMTP account.</p>"
+                    + "<p style='color:#64748b'>Sent by SubSync.</p></body></html>",
+                    "text/html; charset=UTF-8");
+            message.saveChanges();
+            Transport.send(message);
+            return true;
+        } catch (Exception e) {
+            throw new EmailDeliveryException("SMTP delivery failed: " + safeErrorMessage(e), e);
+        }
+    }
+
+    public String configurationSummary() {
+        String host = env("SMTP_HOST", "smtp.gmail.com");
+        String port = env("SMTP_PORT", "587");
+        boolean ssl = Boolean.parseBoolean(env("SMTP_SSL", "false"));
+        return host + ":" + port + " (" + (ssl ? "SSL" : "STARTTLS") + ")";
     }
 
     public static boolean isValidEmail(String email) {
@@ -162,7 +201,10 @@ public class EmailService {
     }
 
     private static String env(String name, String fallback) {
-        String value = System.getenv(name);
+        String propertyName = name.toLowerCase(Locale.ROOT).replace('_', '.');
+        String value = System.getProperty("subsync." + propertyName);
+        if (blank(value)) value = TOMCAT_SMTP_CONFIG.getProperty(propertyName);
+        if (blank(value)) value = System.getenv(name);
         return blank(value) ? fallback : value.trim();
     }
 
@@ -188,6 +230,42 @@ public class EmailService {
         String message = e.getMessage();
         if (message == null) return e.getClass().getSimpleName();
         return message.replaceAll("(?i)(password|passwd|credential|secret)[^,; ]*", "<redacted>");
+    }
+
+    private static Properties smtpProperties() {
+        Properties properties = new Properties();
+        properties.put("mail.smtp.host", env("SMTP_HOST", "smtp.gmail.com"));
+        properties.put("mail.smtp.port", env("SMTP_PORT", "587"));
+        properties.put("mail.smtp.auth", "true");
+
+        boolean ssl = Boolean.parseBoolean(env("SMTP_SSL", "false"));
+        if (ssl) {
+            properties.put("mail.smtp.ssl.enable", "true");
+            properties.put("mail.smtp.socketFactory.port", env("SMTP_PORT", "465"));
+            properties.put("mail.smtp.socketFactory.class", "javax.net.ssl.SSLSocketFactory");
+        } else {
+            properties.put("mail.smtp.starttls.enable", "true");
+            properties.put("mail.smtp.starttls.required", "true");
+        }
+
+        properties.put("mail.smtp.connectiontimeout", env("SMTP_CONNECTION_TIMEOUT", "10000"));
+        properties.put("mail.smtp.timeout", env("SMTP_READ_TIMEOUT", "10000"));
+        return properties;
+    }
+
+    private static Properties loadTomcatSmtpConfig() {
+        Properties properties = new Properties();
+        String catalinaBase = System.getProperty("catalina.base");
+        if (blank(catalinaBase)) return properties;
+
+        Path configPath = Path.of(catalinaBase, "conf", "subsync-smtp.properties");
+        if (!Files.isRegularFile(configPath)) return properties;
+        try (InputStream input = Files.newInputStream(configPath)) {
+            properties.load(input);
+            return properties;
+        } catch (IOException e) {
+            throw new ExceptionInInitializerError("Unable to load SubSync SMTP configuration: " + e.getMessage());
+        }
     }
 
     public static class EmailDeliveryException extends RuntimeException {

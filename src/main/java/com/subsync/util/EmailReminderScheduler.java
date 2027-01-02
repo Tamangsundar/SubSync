@@ -11,6 +11,7 @@ import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 public class EmailReminderScheduler {
 
@@ -135,8 +136,8 @@ public class EmailReminderScheduler {
         if (remainingDays < 0) return "OVERDUE";
         if (remainingDays == 0) return "DUE_TODAY";
         if (remainingDays == 1) return "URGENT";
-        if (remainingDays == 3) return "IMPORTANT";
-        if (remainingDays == 7) return "UPCOMING";
+        if (remainingDays <= 3) return "IMPORTANT";
+        if (remainingDays <= 7) return "UPCOMING";
         return null;
     }
 
@@ -205,7 +206,7 @@ public class EmailReminderScheduler {
             if (statement.executeUpdate() > 0) return true;
         }
 
-        String query = "SELECT sent_status, attempted_at FROM notification_history "
+        String query = "SELECT sent_status, attempted_at, sent_at FROM notification_history "
                 + "WHERE user_id=? AND sub_id=? AND notification_type=? AND due_date=?";
         try (PreparedStatement statement = connection.prepareStatement(query)) {
             statement.setInt(1, recipient.userId);
@@ -215,16 +216,35 @@ public class EmailReminderScheduler {
             try (ResultSet result = statement.executeQuery()) {
                 if (!result.next()) return true;
                 String status = result.getString("sent_status");
-                if ("SUCCESS".equals(status)) return false;
                 Timestamp attempted = result.getTimestamp("attempted_at");
-                if ("PENDING".equals(status) && attempted != null
-                        && attempted.toInstant().isAfter(Instant.now().minusSeconds(1800))) {
-                    return false;
+                Timestamp sentAt = result.getTimestamp("sent_at");
+
+                if (isRecurringReminder(recipient.notificationType)) {
+                    Timestamp lastActivity = sentAt != null ? sentAt : attempted;
+                    if ("SUCCESS".equals(status) && lastActivity != null
+                            && lastActivity.toInstant().isAfter(Instant.now().minusSeconds(TimeUnit.HOURS.toSeconds(4)))) {
+                        return false;
+                    }
+                    if (lastActivity != null
+                            && lastActivity.toInstant().isAfter(Instant.now().minusSeconds(TimeUnit.HOURS.toSeconds(4)))) {
+                        return false;
+                    }
+                } else {
+                    if ("SUCCESS".equals(status)) return false;
+                    if ("PENDING".equals(status) && attempted != null
+                            && attempted.toInstant().isAfter(Instant.now().minusSeconds(1800))) {
+                        return false;
+                    }
                 }
 
                 String retry = "UPDATE notification_history SET sent_status='PENDING', attempted_at=NOW(), "
                         + "sent_at=NULL, error_details=NULL WHERE user_id=? AND sub_id=? "
                         + "AND notification_type=? AND due_date=? AND sent_status<> 'SUCCESS'";
+                if (isRecurringReminder(recipient.notificationType)) {
+                    retry = "UPDATE notification_history SET sent_status='PENDING', attempted_at=NOW(), "
+                            + "sent_at=NULL, error_details=NULL WHERE user_id=? AND sub_id=? "
+                            + "AND notification_type=? AND due_date=?";
+                }
                 try (PreparedStatement update = connection.prepareStatement(retry)) {
                     update.setInt(1, recipient.userId);
                     update.setInt(2, recipient.subId);
@@ -274,5 +294,9 @@ public class EmailReminderScheduler {
                                  double amount, LocalDate dueDate, String status,
                                  String fullName, String email, long remainingDays,
                                  String notificationType, String itemType) {
+    }
+
+    public static boolean isRecurringReminder(String notificationType) {
+        return "DUE_TODAY".equals(notificationType) || "OVERDUE".equals(notificationType);
     }
 }

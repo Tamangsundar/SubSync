@@ -1,0 +1,1404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SubSync - Subscription & Bill Tracker</title>
+    <!-- Bootstrap 5.3.3 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-color: #4F46E5;
+            --primary-hover: #4338CA;
+            --bg-light: #f8fafc;
+            --bs-primary: #4F46E5;
+            --bs-primary-rgb: 79, 70, 229;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-light);
+            color: #1e293b;
+        }
+
+        /* Navbar Styling */
+        .navbar-custom {
+            background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
+        }
+
+        .navbar-custom .nav-link {
+            color: rgba(255, 255, 255, 0.8) !important;
+            border-radius: 0.5rem;
+            padding: 0.5rem 1rem;
+            margin-right: 0.25rem;
+            font-weight: 500;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .navbar-custom .nav-link:hover {
+            color: #fff !important;
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .navbar-custom .nav-link.active {
+            color: #fff !important;
+            background-color: var(--primary-color) !important;
+            box-shadow: 0 2px 6px rgba(79, 70, 229, 0.4);
+            padding: 8px 16px;
+            border-radius: 8px;
+        }
+
+        .nav-cta,
+        .navbar-custom .btn-primary {
+            color: #fff;
+            background-color: #4F46E5;
+            border-color: #4F46E5;
+            white-space: nowrap;
+        }
+        .nav-cta:hover,
+        .navbar-custom .btn-primary:hover {
+            color: #fff;
+            background-color: #4338CA;
+            border-color: #4338CA;
+        }
+
+        .btn-primary {
+            --bs-btn-bg: #4F46E5;
+            --bs-btn-border-color: #4F46E5;
+            --bs-btn-hover-bg: #4338CA;
+            --bs-btn-hover-border-color: #4338CA;
+            --bs-btn-active-bg: #4338CA;
+            --bs-btn-active-border-color: #4338CA;
+        }
+        .text-primary { color: #4F46E5 !important; }
+        .progress-bar { background-color: #4F46E5 !important; }
+
+        /* Card Enhancements */
+        .card-modern {
+            border: 1px solid #E2E8F0;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.06);
+        }
+
+        #dashboard .kpi-card h3 { color: #1E293B !important; }
+        body.dark-mode #dashboard .kpi-card h3 { color: #fff !important; }
+
+        #expiryBanner {
+            background: #FFFBEB !important;
+            border: 1px solid #FDE68A !important;
+            border-left: 4px solid #FDE68A !important;
+            border-radius: 12px !important;
+            color: #92400E !important;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+        }
+        #expiryBanner.is-loading #expiryAlertText {
+            animation: expiry-skeleton-pulse 1.5s ease-in-out infinite;
+        }
+        @keyframes expiry-skeleton-pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.58; }
+        }
+
+        .priority-badge {
+            display: inline-block;
+            border-radius: 999px;
+            font-weight: 600;
+            padding: 4px 12px;
+        }
+        .priority-high { background: #FEE2E2; color: #991B1B; }
+        .priority-medium { background: #FEF3C7; color: #92400E; }
+        .priority-critical { background: #FEE2E2; color: #991B1B; }
+        .priority-low { background: #DCFCE7; color: #166534; }
+        #upcomingDueBody td:nth-child(3),
+        #upcomingDueBody td:nth-child(4) { white-space: nowrap; }
+
+        .icon-box {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+        }
+
+        /* Custom Status Badges */
+        .badge-due-soon {
+            background-color: #fef3c7;
+            color: #b45309;
+            border: 1px solid #fde68a;
+            font-weight: 600;
+        }
+
+        .badge-active {
+            background-color: #dcfce7;
+            color: #15803d;
+            border: 1px solid #bbf7d0;
+            font-weight: 600;
+        }
+
+        .badge-paused {
+            background-color: #f1f5f9;
+            color: #475569;
+            border: 1px solid #cbd5e1;
+            font-weight: 600;
+        }
+
+        /* Table Polish */
+        .table > :not(caption) > * > * {
+            padding: 0.9rem 1rem;
+        }
+
+        .table thead th {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #64748b;
+            border-bottom-width: 1px;
+        }
+
+        /* Dark mode */
+        body.dark-mode { --bg-light:#0f172a; background-color:#0f172a; color:#e5eaf3; }
+        body.dark-mode .navbar-custom { background:linear-gradient(135deg,#111827,#1f2937)!important; }
+        body.dark-mode .card-modern { background:#1a2741!important; color:#edf2f7; border:1px solid rgba(255,255,255,.07)!important; box-shadow:0 1px 3px rgba(0,0,0,.18)!important; }
+        body.dark-mode .card-modern h5,
+        body.dark-mode .card-modern strong { color:#fff; }
+        body.dark-mode .card-modern .text-muted { color:#9ba7bb!important; }
+        body.dark-mode .table { --bs-table-bg:#1a2741; --bs-table-color:#e5eaf3; --bs-table-border-color:rgba(255,255,255,.08); }
+        body.dark-mode .table thead th { color:#9ba7bb; }
+        body.dark-mode .table-light { --bs-table-bg:#202e49; --bs-table-color:#fff; }
+        body.dark-mode .form-control,
+        body.dark-mode .form-select { background:#111a2d!important; color:#fff!important; border-color:rgba(255,255,255,.12)!important; }
+        body.dark-mode .form-control::placeholder { color:#7f8aa0; }
+        body.dark-mode .modal-content { background:#1a2741; color:#edf2f7; }
+        body.dark-mode .btn-light { background:#263653; color:#fff; border-color:rgba(255,255,255,.12); }
+        body.dark-mode .progress { background:#263653!important; }
+
+        .theme-toggle { width:48px; height:26px; border:0; border-radius:999px; padding:3px; background:rgba(255,255,255,.18); color:#fff; display:inline-flex; align-items:center; transition:.2s ease; }
+        .theme-toggle .theme-knob { width:20px; height:20px; border-radius:50%; display:grid; place-items:center; background:#fff; color:#1e293b; font-size:.72rem; transition:.2s ease; box-shadow:0 2px 8px rgba(0,0,0,.25); }
+        body.dark-mode .theme-toggle { background:#4f46e5; }
+        body.dark-mode .theme-toggle .theme-knob { transform:translateX(22px); background:#111827; color:#fbbf24; }
+        .mobile-nav-actions { display:none; }
+
+        /* Mobile app shell */
+        @media (max-width: 768px) {
+            body { background:#f8fafc; color:#1e293b; }
+            body.dark-mode { background:#101828!important; color:#edf2f7; }
+            .navbar-custom { height:68px; border-radius:0 0 18px 18px; background:#19243a!important; border-bottom:1px solid rgba(255,255,255,.08); }
+            .navbar-custom .container { height:68px; }
+            .navbar-brand { color:#fff!important; }
+            .navbar-toggler { display:none; }
+            #navbarNav { display:none!important; }
+            .mobile-nav-actions { display:flex!important; }
+            .container.my-4 { width:100%; max-width:none; margin:0!important; padding:16px 12px 24px; }
+            #expiryBanner { display:none!important; }
+            .tab-pane { min-height:calc(100vh - 184px); }
+            #dashboard .row.g-3 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px!important; }
+            #dashboard .row.g-3 > div { width:auto!important; }
+            #dashboard .kpi-card { min-height:112px; border-radius:12px!important; padding:12px!important; color:#1e293b; box-shadow:0 1px 3px rgba(15,23,42,.04)!important; border:1px solid #E2E8F0; }
+            #dashboard .kpi-card .text-muted { color:#64748b!important; }
+            #dashboard .kpi-card h3 { color:inherit!important; font-size:1.28rem; }
+            body.dark-mode #dashboard .kpi-card { color:#fff; border:1px solid rgba(255,255,255,.06); }
+            body.dark-mode #dashboard .kpi-card .text-muted { color:#cbd5e1!important; }
+            body.dark-mode #dashboard .kpi-card h3 { color:#fff!important; }
+            body.dark-mode #dashboard .row.g-3 > div:nth-child(1) .kpi-card { background:linear-gradient(135deg,#6941c6,#7c3aed)!important; }
+            body.dark-mode #dashboard .row.g-3 > div:nth-child(2) .kpi-card { background:linear-gradient(135deg,#0f766e,#059669)!important; }
+            body.dark-mode #dashboard .row.g-3 > div:nth-child(3) .kpi-card { background:linear-gradient(135deg,#1d4ed8,#2563eb)!important; }
+            body.dark-mode #dashboard .row.g-3 > div:nth-child(4) .kpi-card { background:linear-gradient(135deg,#be123c,#dc2626)!important; }
+            .icon-box { width:38px!important;height:38px!important;border-radius:10px!important;font-size:1rem!important; }
+            body.dark-mode .card-modern { background:#1a2741!important; color:#edf2f7; border-color:rgba(255,255,255,.07)!important; box-shadow:0 1px 3px rgba(0,0,0,.18)!important; }
+            body.dark-mode .card-modern h5,body.dark-mode .card-modern strong { color:#fff; }
+            body.dark-mode .card-modern .text-muted { color:#9ba7bb!important; }
+            body.dark-mode .card-modern .table { color:#e5eaf3; }
+            body.dark-mode .table-light { --bs-table-bg:#202e49; --bs-table-color:#fff; }
+            body.dark-mode .progress { background:#263653!important; }
+            .table-responsive { border-radius:12px; }
+        }
+
+        .payment-modal-content { background:#fff; }
+        .payment-amount-card { text-align:center; }
+        .payment-amount { display:block; font-size:2rem; letter-spacing:-.04em; margin-top:2px; }
+        .payment-provider-list { display:grid; gap:.75rem; }
+        .payment-provider-card { position:relative; display:flex; align-items:center; gap:14px; min-height:82px; margin:0; padding:14px 16px; border:1px solid #e2e8f0; border-radius:14px; cursor:pointer; transition:.18s ease; background:#fff; }
+        .payment-provider-card:hover { border-color:#9ca3af; transform:translateY(-1px); box-shadow:0 8px 20px rgba(15,23,42,.06); }
+        .payment-provider-card:has(input:checked) { border:2px solid #10b981; padding:13px 15px; box-shadow:0 8px 20px rgba(16,185,129,.10); }
+        .payment-provider-card input { position:absolute; opacity:0; }
+        .payment-provider-logo { width:48px; height:48px; flex:0 0 48px; border-radius:50%; display:grid; place-items:center; color:#fff; font-size:1.55rem; font-weight:800; }
+        .esewa-logo { background:#60bb46; }
+        .khalti-logo { background:linear-gradient(135deg,#5c2d91,#7c3aed); }
+        .payment-provider-copy { display:flex; flex-direction:column; line-height:1.25; }
+        .payment-provider-copy strong { font-size:1.05rem; }
+        .payment-provider-copy small { color:#64748b; margin-top:5px; }
+        .payment-radio-mark { margin-left:auto; width:18px; height:18px; border:2px solid #94a3b8; border-radius:50%; display:grid; place-items:center; color:transparent; }
+        .payment-provider-card:has(input:checked) .payment-radio-mark { border:5px solid #10b981; }
+        .payment-security { display:grid; justify-items:center; text-align:center; color:#64748b; }
+        .payment-security i { color:#10b981; font-size:1.35rem; margin-bottom:5px; }
+        .payment-security strong { color:#334155; }
+        .payment-security small { margin-top:4px; }
+        body.dark-mode .payment-modal-content { background:#1a2741; color:#edf2f7; }
+        body.dark-mode .payment-provider-card { background:#111a2d; border-color:rgba(255,255,255,.12); }
+        body.dark-mode .payment-provider-card:has(input:checked) { border-color:#34d399; }
+        body.dark-mode .payment-provider-copy small, body.dark-mode .payment-security { color:#9ba7bb; }
+        body.dark-mode .payment-security strong { color:#edf2f7; }
+    </style>
+</head>
+<body>
+
+    <!-- TOP NAVIGATION -->
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-custom shadow-sm sticky-top">
+        <div class="container">
+            <a class="navbar-brand fw-bold d-flex align-items-center" href="index.html">
+                <i class="bi bi-arrow-repeat me-2 text-info fs-4"></i>
+                <span>SubSync</span>
+            </a>
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto nav-pills my-2 my-lg-0" id="subsyncTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="dashboard-tab" data-bs-toggle="tab" data-bs-target="#dashboard" type="button" role="tab">
+                            <i class="bi bi-grid-1x2"></i> Dashboard
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="list-tab" data-bs-toggle="tab" data-bs-target="#list" type="button" role="tab">
+                            <i class="bi bi-card-list"></i> Subscriptions
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <a class="nav-link" href="payment-history.html">
+                            <i class="bi bi-clock-history"></i> History
+                        </a>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <a class="nav-link" href="reminder-settings.html">
+                            <i class="bi bi-bell"></i> Settings
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="d-flex align-items-center text-white pt-2 pt-lg-0 border-top border-secondary border-opacity-25 border-lg-0">
+                    <a class="btn btn-primary nav-cta btn-sm rounded-pill px-3 me-3" id="add-tab" href="index.html?tab=add" data-bs-target="#add" role="tab">
+                        <i class="bi bi-plus-circle me-1"></i> Add New
+                    </a>
+                    <button type="button" class="theme-toggle me-3" id="themeToggle" aria-label="Switch to dark mode" title="Toggle dark mode">
+                        <span class="theme-knob"><i class="bi bi-sun-fill"></i></span>
+                    </button>
+                    <div class="d-flex align-items-center me-3">
+                        <div id="userAvatar" class="bg-primary rounded-circle d-flex align-items-center justify-content-center me-2 fw-bold" style="width: 32px; height: 32px; font-size: 0.85rem;">
+                            G
+                        </div>
+                        <span class="small">Welcome, <strong id="welcomeName">Guest</strong></span>
+                    </div>
+                    <a id="loginAction" href="login.html" class="btn btn-outline-light btn-sm rounded-pill px-3">
+                        <i class="bi bi-box-arrow-in-right me-1"></i> Login
+                    </a>
+                    <a id="logoutAction" href="LogoutServlet" class="btn btn-outline-light btn-sm rounded-pill px-3 d-none">
+                        <i class="bi bi-box-arrow-right me-1"></i> Logout
+                    </a>
+                </div>
+            </div>
+            <div class="mobile-nav-actions align-items-center ms-auto">
+                <button type="button" class="theme-toggle me-2" id="mobileThemeToggle" aria-label="Switch to dark mode" title="Toggle dark mode">
+                    <span class="theme-knob"><i class="bi bi-sun-fill"></i></span>
+                </button>
+                <div id="mobileUserAvatar" class="bg-primary rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width:32px;height:32px;font-size:.85rem;">G</div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <div class="container my-4">
+
+        <!-- EXPIRY ALERT BANNER -->
+        <div id="expiryBanner" class="alert alert-warning border-0 border-start border-warning border-4 alert-dismissible fade show d-flex align-items-center shadow-sm rounded-3 mb-4 is-loading" role="alert">
+            <i class="bi bi-exclamation-triangle-fill text-warning fs-4 me-3"></i>
+            <div id="expiryAlertText" class="flex-grow-1">
+                <strong>Upcoming Expiry Alert:</strong> Loading upcoming bills...
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+
+        <div id="formFeedback" class="d-none" role="alert"></div>
+
+        <div class="tab-content" id="subsyncTabsContent">
+
+            <!-- ==================== 1. DASHBOARD TAB ==================== -->
+            <div class="tab-pane fade show active" id="dashboard" role="tabpanel">
+                
+                <!-- KPI Cards -->
+                <div class="row g-3 mb-4">
+                    <div class="col-md-3 col-sm-6">
+                        <div class="card card-modern kpi-card p-3 h-100">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <span class="text-muted small fw-medium">Total Monthly Cost</span>
+                                    <h3 id="activeMonthlyCost" class="fw-bold text-primary mt-1 mb-1">Rs. 4,850</h3>
+                                    <span class="text-success small fw-medium"><i class="bi bi-check-circle-fill me-1"></i>6 Active Commitments</span>
+                                </div>
+                                <div class="icon-box bg-primary bg-opacity-10 text-primary">
+                                    <i class="bi bi-wallet2"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-3 col-sm-6">
+                        <div class="card card-modern kpi-card p-3 h-100">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <span class="text-muted small fw-medium">Due Within 7 Days</span>
+                                    <h3 id="dueCount" class="fw-bold text-warning mt-1 mb-1">2 Bills</h3>
+                                    <span class="text-muted small">Rs. 2,100 upcoming</span>
+                                </div>
+                                <div class="icon-box bg-warning bg-opacity-10 text-warning">
+                                    <i class="bi bi-calendar-event"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-3 col-sm-6">
+                        <div class="card card-modern kpi-card p-3 h-100">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <span class="text-muted small fw-medium">Utility Bills</span>
+                                    <h3 id="utilityCost" class="fw-bold text-dark mt-1 mb-1">Rs. 3,200</h3>
+                                    <span class="text-muted small">Internet, Electricity, Water</span>
+                                </div>
+                                <div class="icon-box bg-success bg-opacity-10 text-success">
+                                    <i class="bi bi-lightning-charge"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-3 col-sm-6">
+                        <div class="card card-modern kpi-card p-3 h-100">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <span class="text-muted small fw-medium">Digital Subscriptions</span>
+                                    <h3 id="digitalCost" class="fw-bold text-info mt-1 mb-1">Rs. 1,650</h3>
+                                    <span class="text-muted small">Streaming & Cloud</span>
+                                </div>
+                                <div class="icon-box bg-info bg-opacity-10 text-info">
+                                    <i class="bi bi-cloud-check"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Breakdown & Upcoming Due Dates -->
+                <div class="row g-4">
+                    <div class="col-lg-5">
+                        <div class="card card-modern p-4 h-100">
+                            <h5 class="fw-bold mb-4">Monthly Spending Breakdown</h5>
+                            
+                            <div class="mb-4">
+                                <div class="d-flex justify-content-between small mb-1">
+                                    <span class="fw-medium"><i class="bi bi-router text-primary me-2"></i>Internet & Utilities</span>
+                                    <strong>Rs. 3,200 <span class="text-muted fw-normal">(66%)</span></strong>
+                                </div>
+                                <div class="progress rounded-pill" style="height: 10px;">
+                                    <div class="progress-bar bg-primary rounded-pill" role="progressbar" style="width: 66%;" aria-valuenow="66" aria-valuemin="0" aria-valuemax="100"></div>
+                                </div>
+                            </div>
+
+                            <div class="mb-4">
+                                <div class="d-flex justify-content-between small mb-1">
+                                    <span class="fw-medium"><i class="bi bi-film text-success me-2"></i>Entertainment & Streaming</span>
+                                    <strong>Rs. 1,100 <span class="text-muted fw-normal">(23%)</span></strong>
+                                </div>
+                                <div class="progress rounded-pill" style="height: 10px;">
+                                    <div class="progress-bar bg-success rounded-pill" role="progressbar" style="width: 23%;" aria-valuenow="23" aria-valuemin="0" aria-valuemax="100"></div>
+                                </div>
+                            </div>
+
+                            <div class="mb-2">
+                                <div class="d-flex justify-content-between small mb-1">
+                                    <span class="fw-medium"><i class="bi bi-hdd-network text-info me-2"></i>Software & Cloud Storage</span>
+                                    <strong>Rs. 550 <span class="text-muted fw-normal">(11%)</span></strong>
+                                </div>
+                                <div class="progress rounded-pill" style="height: 10px;">
+                                    <div class="progress-bar bg-info rounded-pill" role="progressbar" style="width: 11%;" aria-valuenow="11" aria-valuemin="0" aria-valuemax="100"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-7">
+                        <div class="card card-modern p-4 h-100">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                                <h5 class="fw-bold mb-0">Upcoming Due Dates</h5>
+                                <div>
+                                    <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-3 py-2 rounded-pill">
+                                        <i class="bi bi-envelope-check me-1"></i> Auto Email Alert Active
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Service</th>
+                                            <th>Category</th>
+                                            <th class="text-nowrap">Amount</th>
+                                            <th class="text-nowrap">Due Date</th>
+                                            <th>Remaining</th>
+                                            <th>Priority</th>
+                                            <th>Payment Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="upcomingDueBody">
+                                        <tr>
+                                            <td><strong>WorldLink Fiber</strong></td>
+                                            <td><span class="text-muted small">Utility</span></td>
+                                            <td class="fw-semibold text-nowrap">Rs. 1,450</td>
+                                            <td class="text-nowrap">2026-12-04</td>
+                                            <td>2 days</td>
+                                            <td><span class="badge priority-badge priority-high">High</span></td>
+                                            <td><span class="badge badge-due-soon rounded-pill px-3">Due in 2 days</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Netflix Standard</strong></td>
+                                            <td><span class="text-muted small">Streaming</span></td>
+                                            <td class="fw-semibold text-nowrap">Rs. 650</td>
+                                            <td class="text-nowrap">2026-12-05</td>
+                                            <td>3 days</td>
+                                            <td><span class="badge priority-badge priority-medium">Medium</span></td>
+                                            <td><span class="badge badge-due-soon rounded-pill px-3">Due in 3 days</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>NEA Electricity</strong></td>
+                                            <td><span class="text-muted small">Utility</span></td>
+                                            <td class="fw-semibold text-nowrap">Rs. 1,250</td>
+                                            <td class="text-nowrap">2026-12-15</td>
+                                            <td>Active</td>
+                                            <td><span class="badge priority-badge priority-low">Low</span></td>
+                                            <td><span class="badge badge-active rounded-pill px-3">Active</span></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reminder History Filter & Table -->
+                <div class="card card-modern p-4 mb-4">
+                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
+                        <div>
+                            <h5 class="fw-bold mb-1"><i class="bi bi-envelope-at me-2 text-primary"></i>Email Reminders</h5>
+                            <p class="text-muted small mb-0">Automatic reminders run daily at 8:00 AM (Asia/Kathmandu).</p>
+                        </div>
+                        <div class="d-flex align-items-center gap-3">
+                            <button type="button" id="sendEmailTestButton" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-send me-1"></i>Send test email
+                            </button>
+                            <div class="form-check form-switch fs-5 mb-0">
+                                <input class="form-check-input" type="checkbox" id="emailReminderToggle" role="switch">
+                                <label class="form-check-label small fw-semibold" for="emailReminderToggle">Enable email reminders</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 mb-3" id="reminderFilters" aria-label="Reminder history filters">
+                        <button type="button" class="btn btn-sm btn-primary active" data-filter="all">All reminders</button>
+                        <button type="button" class="btn btn-sm btn-outline-primary" data-filter="subscription">Subscriptions</button>
+                        <button type="button" class="btn btn-sm btn-outline-primary" data-filter="bill">Bills</button>
+                        <button type="button" class="btn btn-sm btn-outline-success" data-filter="success">Successful</button>
+                        <button type="button" class="btn btn-sm btn-outline-danger" data-filter="failed">Failed</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle border">
+                            <thead class="table-light"><tr><th>Reminder</th><th>Type</th><th>Due Date</th><th>Status</th><th>Attempted</th></tr></thead>
+                            <tbody id="reminderHistoryBody">
+                                <tr><td colspan="5" class="text-center text-muted py-4">Loading reminder history...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <nav class="d-flex justify-content-end mt-2" aria-label="Reminder history pagination">
+                        <ul class="pagination pagination-sm mb-0" id="reminderPagination"></ul>
+                    </nav>
+                </div>
+            </div>
+
+            <!-- ==================== 2. SUBSCRIPTIONS & BILLS TAB ==================== -->
+            <div class="tab-pane fade" id="list" role="tabpanel">
+                <div class="card card-modern p-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+                        <div>
+                            <h5 class="fw-bold mb-1">All Subscriptions & Recurring Bills</h5>
+                            <p class="text-muted small mb-0">Manage your active commitments, mark payments, or pause renewals.</p>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <!-- Live Search & Category Filter -->
+                            <div class="input-group input-group-sm" style="width: 220px;">
+                                <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                                <input type="text" id="searchInput" class="form-control" placeholder="Search service...">
+                            </div>
+                            <select id="categoryFilter" class="form-select form-select-sm" style="width: 150px;">
+                                <option value="all">All Categories</option>
+                            </select>
+                            <button class="btn btn-primary btn-sm px-3" onclick="switchToTab('add-tab')">
+                                <i class="bi bi-plus-lg me-1"></i> Add New
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle border" id="subscriptionsTable">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>#</th>
+                                    <th>Title</th>
+                                    <th>Category</th>
+                                    <th>Cycle</th>
+                                    <th>Amount (Rs.)</th>
+                                    <th>Next Due Date</th>
+                                    <th>Alert</th>
+                                    <th>Status</th>
+                                    <th class="text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr data-category="Internet">
+                                    <td class="text-muted">1</td>
+                                    <td><strong>WorldLink Fiber</strong></td>
+                                    <td><span class="badge bg-light text-dark border">Internet</span></td>
+                                    <td>Monthly</td>
+                                    <td class="fw-semibold">1,450.00</td>
+                                    <td>2026-12-04</td>
+                                    <td class="small text-muted">3 Days</td>
+                                    <td><span class="badge badge-due-soon rounded-pill px-3">Due Soon</span></td>
+                                    <td class="text-end">
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <button type="button" class="btn btn-outline-success" title="Mark as Paid" data-bs-toggle="modal" data-bs-target="#paymentModal" data-id="1" data-title="WorldLink Fiber" data-amount="1450">
+                                                <i class="bi bi-check2-circle me-1"></i>Pay
+                                            </button>
+                                            <form action="ToggleStatusServlet" method="post" class="d-inline"><input type="hidden" name="id" value="1"><button class="btn btn-outline-secondary" title="Pause Subscription"><i class="bi bi-pause-circle"></i></button></form>
+                                            <button type="button" class="btn btn-outline-danger" title="Delete Record"
+                                                    data-bs-toggle="modal" data-bs-target="#deleteModal"
+                                                    data-id="1" data-title="WorldLink Fiber">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr data-category="Streaming">
+                                    <td class="text-muted">2</td>
+                                    <td><strong>Netflix Standard</strong></td>
+                                    <td><span class="badge bg-light text-dark border">Streaming</span></td>
+                                    <td>Monthly</td>
+                                    <td class="fw-semibold">650.00</td>
+                                    <td>2026-12-05</td>
+                                    <td class="small text-muted">3 Days</td>
+                                    <td><span class="badge badge-due-soon rounded-pill px-3">Due Soon</span></td>
+                                    <td class="text-end">
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <button type="button" class="btn btn-outline-success" title="Mark as Paid" data-bs-toggle="modal" data-bs-target="#paymentModal" data-id="2" data-title="Netflix Standard" data-amount="650">
+                                                <i class="bi bi-check2-circle me-1"></i>Pay
+                                            </button>
+                                            <form action="ToggleStatusServlet" method="post" class="d-inline"><input type="hidden" name="id" value="2"><button class="btn btn-outline-secondary" title="Pause Subscription"><i class="bi bi-pause-circle"></i></button></form>
+                                            <button type="button" class="btn btn-outline-danger" title="Delete Record"
+                                                    data-bs-toggle="modal" data-bs-target="#deleteModal"
+                                                    data-id="2" data-title="Netflix Standard">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr data-category="Software">
+                                    <td class="text-muted">3</td>
+                                    <td><strong>Google One (100GB)</strong></td>
+                                    <td><span class="badge bg-light text-dark border">Software</span></td>
+                                    <td>Yearly</td>
+                                    <td class="fw-semibold">2,500.00</td>
+                                    <td>2027-03-10</td>
+                                    <td class="small text-muted">7 Days</td>
+                                    <td><span class="badge badge-active rounded-pill px-3">Active</span></td>
+                                    <td class="text-end">
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <button type="button" class="btn btn-outline-success" title="Mark as Paid" data-bs-toggle="modal" data-bs-target="#paymentModal" data-id="3" data-title="Google One (100GB)" data-amount="2500">
+                                                <i class="bi bi-check2-circle me-1"></i>Pay
+                                            </button>
+                                            <form action="ToggleStatusServlet" method="post" class="d-inline"><input type="hidden" name="id" value="3"><button class="btn btn-outline-secondary" title="Pause Subscription"><i class="bi bi-pause-circle"></i></button></form>
+                                            <button type="button" class="btn btn-outline-danger" title="Delete Record"
+                                                    data-bs-toggle="modal" data-bs-target="#deleteModal"
+                                                    data-id="3" data-title="Google One (100GB)">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== 3. ADD NEW TAB ==================== -->
+            <div class="tab-pane fade" id="add" role="tabpanel">
+                <div class="row justify-content-center">
+                    <div class="col-lg-8">
+                        <div class="card card-modern p-4 p-md-5">
+                            <div class="mb-4 border-bottom pb-3">
+                                <h5 class="fw-bold mb-1">Add New Subscription or Recurring Bill</h5>
+                                <p class="text-muted small mb-0">Fill in the billing details below to automate due date tracking and email reminders.</p>
+                            </div>
+
+                            <!-- Quick Add Section -->
+                            <div class="border rounded-3 p-3 mb-4 bg-light" id="quickAddSection">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <div>
+                                        <h6 class="fw-bold mb-1"><i class="bi bi-plus-circle-dotted me-1"></i> Quick Add New Names</h6>
+                                        <small class="text-muted">Add a category or bill name to your database before creating a commitment.</small>
+                                    </div>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" id="quickAddToggle" aria-expanded="true">
+                                        <i class="bi bi-chevron-up"></i>
+                                    </button>
+                                </div>
+                                <div id="quickAddFields">
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <form action="ManageNamesServlet" method="POST" class="border-end-md pe-md-3">
+                                                <input type="hidden" name="action" value="category">
+                                                <label class="form-label fw-medium small">New Category</label>
+                                                <div class="input-group">
+                                                    <input type="text" id="quickCategoryInput" name="value" class="form-control" placeholder="e.g., Insurance" maxlength="50" required>
+                                                    <button type="submit" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Add</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <form action="ManageNamesServlet" method="POST">
+                                                <input type="hidden" name="action" value="bill_name">
+                                                <label class="form-label fw-medium small">New Bill Name</label>
+                                                <div class="input-group">
+                                                    <input type="text" id="quickBillNameInput" name="value" class="form-control" placeholder="e.g., Home Internet" maxlength="100" required>
+                                                    <button type="submit" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Add</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <form action="AddSubscriptionServlet" method="POST">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <label class="form-label fw-medium small">Service / Bill Name <span class="text-danger">*</span></label>
+                                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none mb-1" onclick="focusQuickAdd('bill_name')">
+                                                <i class="bi bi-plus-circle me-1"></i>Add New Name
+                                            </button>
+                                        </div>
+                                        <input type="text" name="title" class="form-control" list="titleSuggestions" placeholder="Type or choose a bill name" maxlength="100" required>
+                                        <datalist id="titleSuggestions"></datalist>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <label class="form-label fw-medium small">Category <span class="text-danger">*</span></label>
+                                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none mb-1" onclick="focusQuickAdd('category')">
+                                                <i class="bi bi-plus-circle me-1"></i>Add New Category
+                                            </button>
+                                        </div>
+                                        <select id="categorySelect" name="category" class="form-select" required>
+                                            <option value="" selected disabled>Select a category</option>
+                                            <option value="Streaming">Streaming</option>
+                                            <option value="Internet">Internet</option>
+                                            <option value="Electricity">Electricity</option>
+                                            <option value="Water">Water</option>
+                                            <option value="Software / Cloud">Software / Cloud</option>
+                                            <option value="Membership">Membership</option>
+                                            <option value="__add_new_category__">＋ Add New Category</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-medium small">Type <span class="text-danger">*</span></label>
+                                        <select name="item_type" class="form-select" required>
+                                            <option value="Subscription" selected>Subscription</option>
+                                            <option value="Bill">Bill</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-medium small">Amount (Rs.) <span class="text-danger">*</span></label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">Rs.</span>
+                                            <input type="number" step="0.01" min="0" name="amount" class="form-control" placeholder="0.00" required>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-medium small">Billing Cycle <span class="text-danger">*</span></label>
+                                        <select name="billing_cycle" class="form-select" required>
+                                            <option value="Monthly">Monthly</option>
+                                            <option value="Quarterly">Quarterly</option>
+                                            <option value="Yearly">Yearly</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-medium small">Next Due Date <span class="text-danger">*</span></label>
+                                        <input type="date" name="due_date" class="form-control" required>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-medium small">Email Reminder Before</label>
+                                        <select name="alert_days" class="form-select">
+                                            <option value="1">1 Day Before</option>
+                                            <option value="3" selected>3 Days Before</option>
+                                            <option value="7">7 Days Before</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-medium small">Initial Status</label>
+                                        <select name="status" class="form-select">
+                                            <option value="Active" selected>Active</option>
+                                            <option value="Paused">Paused</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label fw-medium small">Notes (Optional)</label>
+                                        <textarea name="notes" class="form-control" rows="2" placeholder="Account ID, customer number, or payment method..."></textarea>
+                                    </div>
+                                    <div class="col-12 text-end mt-4 pt-2 border-top">
+                                        <button type="reset" class="btn btn-light border me-2 px-4">Clear</button>
+                                        <button type="submit" class="btn btn-primary px-4">
+                                            <i class="bi bi-check-lg me-1"></i> Save Commitment
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== 4. PAYMENT HISTORY TAB ==================== -->
+            <div class="tab-pane fade" id="history" role="tabpanel">
+                <div class="card card-modern p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <h5 class="fw-bold mb-1">Payment History Log</h5>
+                            <p class="text-muted small mb-0">Verified log of completed bill and subscription settlements.</p>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle border">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Receipt ID</th>
+                                    <th>Service / Bill</th>
+                                    <th>Paid Amount</th>
+                                    <th>Payment Date</th>
+                                    <th>Method</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="paymentHistoryBody">
+                                <tr>
+                                    <td><code class="text-primary fw-bold">#PAY-104</code></td>
+                                    <td><strong>WorldLink Fiber</strong></td>
+                                    <td class="fw-semibold">Rs. 1,450.00</td>
+                                    <td>2026-11-04</td>
+                                    <td><span class="badge bg-light text-dark border">eSewa / Bank</span></td>
+                                    <td><span class="badge badge-active rounded-pill px-3"><i class="bi bi-check-circle me-1"></i>Paid</span></td>
+                                </tr>
+                                <tr>
+                                    <td><code class="text-primary fw-bold">#PAY-103</code></td>
+                                    <td><strong>Netflix Standard</strong></td>
+                                    <td class="fw-semibold">Rs. 650.00</td>
+                                    <td>2026-11-05</td>
+                                    <td><span class="badge bg-light text-dark border">Card</span></td>
+                                    <td><span class="badge badge-active rounded-pill px-3"><i class="bi bi-check-circle me-1"></i>Paid</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- DELETE CONFIRMATION MODAL -->
+    <div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow rounded-4">
+                <div class="modal-header border-bottom-0 pb-0">
+                    <h5 class="modal-title fw-bold text-danger" id="deleteModalLabel">
+                        <i class="bi bi-exclamation-octagon me-2"></i>Delete Commitment
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body py-3">
+                    Are you sure you want to delete <strong id="deleteItemTitle">this record</strong>? This action cannot be undone.
+                </div>
+                <div class="modal-footer border-top-0 pt-0">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancel</button>
+                    <form action="DeleteSubscriptionServlet" method="post"><input type="hidden" name="id" id="deleteSubscriptionId"><button type="submit" class="btn btn-danger">Yes, Delete</button></form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PAYMENT CONFIRMATION MODAL -->
+    <div class="modal fade" id="paymentModal" tabindex="-1" aria-labelledby="paymentModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 shadow rounded-4 payment-modal-content">
+                <form action="MarkPaidServlet" method="POST">
+                    <input type="hidden" name="id" id="paymentSubId">
+                    <input type="hidden" name="provider" id="paymentProvider">
+                    <input type="hidden" name="method" id="paymentMethod">
+                    <div class="modal-header border-bottom-0 pb-0">
+                        <div><h5 class="modal-title fw-bold" id="paymentModalLabel">Choose payment method</h5><div class="text-muted small mt-1" id="paymentItemTitle">this commitment</div></div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body px-4 pb-3 pt-3">
+                        <div class="payment-amount-card mb-4"><span class="text-muted small d-block">Amount due</span><strong id="paymentAmount" class="payment-amount">NPR 0.00</strong></div>
+                        <div class="payment-provider-list" role="radiogroup" aria-label="Payment provider">
+                            <label class="payment-provider-card"><input type="radio" name="gatewayProvider" value="eSewa"><span class="payment-provider-logo esewa-logo">e</span><span class="payment-provider-copy"><strong>eSewa</strong><small>Pay using eSewa</small></span><span class="payment-radio-mark"><i class="bi bi-check"></i></span></label>
+                            <label class="payment-provider-card"><input type="radio" name="gatewayProvider" value="Khalti"><span class="payment-provider-logo khalti-logo">K</span><span class="payment-provider-copy"><strong>Khalti</strong><small>Pay using Khalti</small></span><span class="payment-radio-mark"><i class="bi bi-check"></i></span></label>
+                        </div>
+                        <div class="payment-security mt-4"><i class="bi bi-shield-check"></i><strong>Secure payment processing</strong><small>Verified securely before your subscription is updated</small></div>
+                    </div>
+                    <div class="modal-footer border-top-0 px-4 pb-4 pt-0"><button type="button" class="btn btn-light border flex-grow-1" data-bs-dismiss="modal">Cancel</button><button type="submit" id="confirmPaymentBtn" class="btn btn-success flex-grow-1" disabled>Continue to payment</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap Bundle JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Interactive Helpers -->
+    <script>
+        // Helper to switch tabs programmatically
+        function switchToTab(tabId) {
+            const tabTrigger = document.getElementById(tabId);
+            if (!tabTrigger) return;
+
+            if (tabTrigger.matches('[data-bs-toggle="tab"]') && window.bootstrap && window.bootstrap.Tab) {
+                new bootstrap.Tab(tabTrigger).show();
+                return;
+            }
+
+            const targetSelector = tabTrigger.getAttribute('data-bs-target');
+            const targetPane = targetSelector ? document.querySelector(targetSelector) : null;
+            if (!targetPane) return;
+
+            document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('show', 'active'));
+            targetPane.classList.add('show', 'active');
+            document.querySelectorAll('#subsyncTabs [data-bs-toggle="tab"]').forEach(trigger => {
+                const isActive = trigger.getAttribute('data-bs-target') === targetSelector;
+                trigger.classList.toggle('active', isActive);
+                trigger.setAttribute('aria-selected', String(isActive));
+            });
+            tabTrigger.dispatchEvent(new Event('shown.bs.tab', { bubbles: true }));
+        }
+
+        // Dynamic Delete Modal Binding
+        const deleteModal = document.getElementById('deleteModal');
+        if (deleteModal) {
+            deleteModal.addEventListener('show.bs.modal', event => {
+                const button = event.relatedTarget;
+                const recordId = button.getAttribute('data-id');
+                const recordTitle = button.getAttribute('data-title');
+
+                document.getElementById('deleteItemTitle').textContent = recordTitle;
+                document.getElementById('deleteSubscriptionId').value = recordId;
+            });
+        }
+
+        // Payment Modal Binding
+        const paymentModal = document.getElementById('paymentModal');
+        if (paymentModal) {
+            paymentModal.addEventListener('show.bs.modal', event => {
+                const button = event.relatedTarget;
+                document.getElementById('paymentSubId').value = button.getAttribute('data-id');
+                document.getElementById('paymentItemTitle').textContent = button.getAttribute('data-title');
+                const amount = Number(button.getAttribute('data-amount') || 0);
+                document.getElementById('paymentAmount').textContent = 'NPR ' + amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                document.querySelectorAll('input[name="gatewayProvider"]').forEach(radio => radio.checked = false);
+                document.getElementById('paymentProvider').value = '';
+                document.getElementById('paymentMethod').value = '';
+                document.getElementById('confirmPaymentBtn').disabled = true;
+            });
+
+            document.querySelectorAll('input[name="gatewayProvider"]').forEach(radio => {
+                radio.addEventListener('change', () => {
+                    document.getElementById('paymentProvider').value = radio.value;
+                    document.getElementById('paymentMethod').value = radio.value;
+                    document.getElementById('confirmPaymentBtn').disabled = false;
+                });
+            });
+
+            paymentModal.querySelector('form').addEventListener('submit', event => {
+                const provider = document.getElementById('paymentProvider').value;
+                if (!provider) {
+                    event.preventDefault();
+                    return;
+                }
+                event.currentTarget.action = 'PaymentGatewayServlet';
+            });
+        }
+
+        // Load reminder settings/history and allow users to enable or disable email reminders.
+        async function loadReminderData() {
+            try {
+                const response = await fetch('ReminderServlet', { cache: 'no-store' });
+                if (response.status === 401) return;
+                if (!response.ok) throw new Error('Unable to load reminders');
+                const data = await response.json();
+                const toggle = document.getElementById('emailReminderToggle');
+                if (toggle) toggle.checked = data.enabled !== false;
+
+                const body = document.getElementById('reminderHistoryBody');
+                if (!body) return;
+                body.innerHTML = (data.history || []).length ? data.history.map(item => {
+                    const statusClass = item.status === 'SUCCESS' ? 'badge-active'
+                        : item.status === 'FAILED' ? 'bg-danger text-white'
+                        : 'bg-secondary text-white';
+                    const attempted = item.sentAt || item.attemptedAt;
+                    return `<tr>
+                        <td><strong>${escapeHtml(item.title)}</strong><div class="small text-muted">${formatCurrency(item.amount)}</div></td>
+                        <td><span class="badge bg-light text-dark border">${escapeHtml(item.itemType)}</span><div class="small text-muted mt-1">${escapeHtml(item.type)}</div></td>
+                        <td>${escapeHtml(item.dueDate)}</td>
+                        <td><span class="badge ${statusClass} rounded-pill px-3">${escapeHtml(item.status)}</span></td>
+                        <td class="small">${attempted ? escapeHtml(attempted).replace('T', ' ').replace('Z', '') : '-'}</td>
+                    </tr>`;
+                }).join('') : '<tr><td colspan="5" class="text-center text-muted py-4">No reminder history yet.</td></tr>';
+            } catch (error) {
+                const body = document.getElementById('reminderHistoryBody');
+                if (body) body.innerHTML = '<tr><td colspan="5" class="text-center text-danger py-4">Could not load reminder history.</td></tr>';
+            }
+        }
+
+        const emailReminderToggle = document.getElementById('emailReminderToggle');
+        if (emailReminderToggle) {
+            emailReminderToggle.addEventListener('change', async () => {
+                try {
+                    const response = await fetch('ReminderServlet', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+                        body: 'enabled=' + (emailReminderToggle.checked ? 'true' : 'false')
+                    });
+                    if (!response.ok) throw new Error('Could not update setting');
+                } catch (error) {
+                    emailReminderToggle.checked = !emailReminderToggle.checked;
+                    alert('Could not update email reminder setting.');
+                }
+            });
+        }
+
+        // Live Search & Category Filtering on Subscriptions Table
+        const searchInput = document.getElementById('searchInput');
+        const categoryFilter = document.getElementById('categoryFilter');
+        let searchTimer = null;
+
+        function renderSubscriptionRows(subscriptions) {
+            const subscriptionBody = document.querySelector('#subscriptionsTable tbody');
+            subscriptionBody.innerHTML = subscriptions.length ? subscriptions.map((item, index) => {
+                const statusClass = item.status === 'Paused' ? 'badge-paused' :
+                    (item.status === 'Active' ? 'badge-active' : 'badge-due-soon');
+
+                return `<tr data-category="${escapeHtml(item.category)}">
+                    <td class="text-muted">${index + 1}</td>
+                    <td><strong>${escapeHtml(item.title)}</strong></td>
+                    <td><span class="badge bg-light text-dark border">${escapeHtml(item.category)}</span></td>
+                    <td>${escapeHtml(item.cycle)}</td>
+                    <td class="fw-semibold">${Number(item.amount).toFixed(2)}</td>
+                    <td>${escapeHtml(item.dueDate)}</td>
+                    <td class="small text-muted">${item.alertDays} Days</td>
+                    <td><span class="badge ${statusClass} rounded-pill px-3">${escapeHtml(item.status)}</span></td>
+                    <td class="text-end">
+                        <div class="btn-group btn-group-sm" role="group">
+                            <button type="button" class="btn btn-outline-success" title="Mark as Paid" data-bs-toggle="modal" data-bs-target="#paymentModal" data-id="${item.id}" data-title="${escapeHtml(item.title)}" data-amount="${item.amount}">
+                                <i class="bi bi-check2-circle me-1"></i>Pay
+                            </button>
+                            <form action="ToggleStatusServlet" method="post" class="d-inline"><input type="hidden" name="id" value="${item.id}"><button class="btn btn-outline-secondary" title="Toggle Status"><i class="bi bi-pause-circle"></i></button></form>
+                            <button type="button" class="btn btn-outline-danger" title="Delete Record" data-bs-toggle="modal" data-bs-target="#deleteModal" data-id="${item.id}" data-title="${escapeHtml(item.title)}"><i class="bi bi-trash"></i></button>
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('') : '<tr><td colspan="9" class="text-center text-muted py-4">No matching subscriptions found.</td></tr>';
+        }
+
+        async function runSqlSearch() {
+            const params = new URLSearchParams({
+                q: searchInput.value.trim(),
+                category: categoryFilter.value
+            });
+
+            try {
+                const response = await fetch('SubscriptionsServlet?' + params.toString(), { cache: 'no-store' });
+                if (!response.ok) throw new Error('Search failed');
+                const data = await response.json();
+                renderSubscriptionRows(data.subscriptions || []);
+            } catch (error) {
+                console.error(error);
+            }
+        }
+
+        function filterTable() {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(runSqlSearch, 300);
+        }
+
+        if (searchInput && categoryFilter) {
+            searchInput.addEventListener('input', filterTable);
+            categoryFilter.addEventListener('change', runSqlSearch);
+        }
+
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>'"]/g, char => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' 
+            })[char]);
+        }
+
+        function formatCurrency(value) {
+            return 'Rs. ' + Number(value).toLocaleString('en-IN', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 2
+            });
+        }
+
+        function showFormFeedback() {
+            const params = new URLSearchParams(window.location.search);
+            const feedback = document.getElementById('formFeedback');
+            if (!feedback) return;
+
+            if (params.get('msg') === 'paid') {
+                feedback.className = 'alert alert-success mb-4';
+                feedback.textContent = 'Payment recorded successfully.';
+            } else if (params.get('msg') === 'added') {
+                feedback.className = 'alert alert-success mb-4';
+                feedback.textContent = 'Subscription added successfully.';
+            } else if (params.get('msg') === 'name_added') {
+                feedback.className = 'alert alert-success mb-4';
+                feedback.textContent = 'New category or bill name added successfully.';
+            } else if (params.has('error')) {
+                const gatewayErrors = {
+                    payment_cancelled: 'Payment was cancelled.',
+                    payment_verification_failed: 'Payment could not be verified. No payment was recorded.',
+                    esewa_not_configured: 'eSewa sandbox credentials are missing or still placeholders. Check Tomcat conf/subsync-gateway.properties.',
+                    khalti_not_configured: 'Khalti is not configured yet.',
+                    khalti_gateway_failed: 'Could not start the Khalti payment.',
+                    khalti_minimum_amount: 'Khalti requires a minimum payment of NPR 10.',
+                    payment_gateway_failed: 'The payment gateway could not be reached.',
+                    payment_not_found: 'The subscription could not be found.',
+                    payment_provider_required: 'Please select eSewa or Khalti.'
+                };
+                feedback.className = 'alert alert-danger mb-4';
+                feedback.textContent = gatewayErrors[params.get('error')] || 'The payment request could not be completed.';
+            }
+        }
+
+        function updateDynamicOptions(data) {
+            const titleList = document.getElementById('titleSuggestions');
+            const categoryList = document.getElementById('categorySuggestions');
+            const categorySelect = document.getElementById('categorySelect');
+            const categoryFilter = document.getElementById('categoryFilter');
+
+            if (titleList) {
+                titleList.innerHTML = (data.titles || []).map(title =>
+                    `<option value="${escapeHtml(title)}"></option>`
+                ).join('');
+            }
+
+            if (categorySelect) {
+                const selected = categorySelect.value;
+                categorySelect.innerHTML = '<option value="" selected disabled>Select a category</option>' +
+                    (data.categories || []).map(category =>
+                        `<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`
+                    ).join('') +
+                    '<option value="__add_new_category__">＋ Add New Category</option>';
+
+                if ([...categorySelect.options].some(option => option.value === selected)) {
+                    categorySelect.value = selected;
+                }
+            }
+
+            if (categoryList) categoryList.remove();
+        }
+
+        async function loadLiveData() {
+            showFormFeedback();
+            const expiryBanner = document.getElementById('expiryBanner');
+
+            try {
+                const response = await fetch('SubscriptionsServlet', { cache: 'no-store' });
+                if (response.status === 401) {
+                    expiryBanner.classList.remove('is-loading');
+                    return;
+                }
+                if (!response.ok) throw new Error('Unable to load subscription data');
+                const data = await response.json();
+                expiryBanner.classList.remove('is-loading');
+
+                updateDynamicOptions(data);
+
+                document.getElementById('activeMonthlyCost').textContent = formatCurrency(data.summary.activeMonthlyCost);
+                document.getElementById('dueCount').textContent = data.summary.dueCount + ' Bill' + (data.summary.dueCount === 1 ? '' : 's');
+                document.getElementById('utilityCost').textContent = formatCurrency(data.summary.utilityCost);
+                document.getElementById('digitalCost').textContent = formatCurrency(data.summary.digitalCost);
+
+                renderSubscriptionRows(data.subscriptions);
+
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+
+                const expiryAlertText = document.getElementById('expiryAlertText');
+                const expiryItems = data.subscriptions.filter(item => {
+                    if (item.status === 'Paused') return false;
+                    const dueDate = new Date(item.dueDate + 'T00:00:00');
+                    const daysUntilDue = Math.round((dueDate - today) / 86400000);
+                    return daysUntilDue >= 0 && daysUntilDue <= 3;
+                });
+
+                if (expiryItems.length === 0) {
+                    expiryBanner.classList.add('d-none');
+                } else {
+                    expiryBanner.classList.remove('d-none');
+                    const names = expiryItems.map(item => `<strong>${escapeHtml(item.title)}</strong>`).join(', ');
+                    expiryAlertText.innerHTML = `<strong>Upcoming Expiry Alert:</strong> ${expiryItems.length} bill${expiryItems.length === 1 ? '' : 's/subscriptions'} ${expiryItems.length === 1 ? 'is' : 'are'} due within the next 3 days (${names}).`;
+                }
+
+                const dueBody = document.getElementById('upcomingDueBody');
+                const dueItems = (data.prioritizedBills || []).slice(0, 5);
+                dueBody.innerHTML = dueItems.length ? dueItems.map(item => {
+                    const remainingText = item.remainingDays < 0
+                        ? Math.abs(item.remainingDays) + ' day' + (Math.abs(item.remainingDays) === 1 ? '' : 's') + ' overdue'
+                        : item.remainingDays === 0
+                            ? 'Due today'
+                            : item.remainingDays + ' day' + (item.remainingDays === 1 ? '' : 's') + ' remaining';
+                    const priorityKey = ['Critical', 'High', 'Medium', 'Low'].includes(item.priority)
+                        ? item.priority.toLowerCase()
+                        : 'low';
+                    const priorityClass = `priority-${priorityKey}`;
+                    const paymentBadge = item.status && item.status !== 'Active'
+                        ? 'badge-paused'
+                        : 'badge-active';
+                    return `<tr>
+                        <td><strong>${escapeHtml(item.name)}</strong></td>
+                        <td><span class="text-muted small">${escapeHtml(item.category)}</span></td>
+                        <td class="fw-semibold text-nowrap">${formatCurrency(item.amount)}</td>
+                        <td class="text-nowrap">${escapeHtml(item.dueDate)}</td>
+                        <td class="small">${remainingText}</td>
+                        <td><span class="badge priority-badge ${priorityClass}">${escapeHtml(item.priority)}</span></td>
+                        <td><span class="badge ${paymentBadge} rounded-pill px-3">${escapeHtml(item.status)}</span></td>
+                    </tr>`;
+                }).join('') : '<tr><td colspan="7" class="text-center text-muted py-3">No pending bills or subscriptions.</td></tr>';
+
+                const historyBody = document.getElementById('paymentHistoryBody');
+                historyBody.innerHTML = data.payments.length ? data.payments.map(payment => `
+                    <tr>
+                        <td><code class="text-primary fw-bold">#PAY-${payment.id}</code></td>
+                        <td><strong>${escapeHtml(payment.title)}</strong></td>
+                        <td class="fw-semibold">${formatCurrency(payment.amount)}</td>
+                        <td>${escapeHtml(payment.date)}</td>
+                        <td><span class="badge bg-light text-dark border">${escapeHtml(payment.method)}</span></td>
+                        <td><span class="badge badge-active rounded-pill px-3"><i class="bi bi-check-circle me-1"></i>Paid</span></td>
+                    </tr>`).join('') : '<tr><td colspan="6" class="text-center text-muted py-4">No payment history yet.</td></tr>';
+
+                updateDynamicOptions(data);
+                filterTable();
+            } catch (error) {
+                expiryBanner.classList.remove('is-loading');
+                const feedback = document.getElementById('formFeedback');
+                feedback.className = 'alert alert-danger mb-4';
+                feedback.textContent = 'Could not connect to the database. Check MySQL and Tomcat logs.';
+            }
+        }
+
+        loadLiveData();
+
+        // Quick Add section toggle
+        const quickAddToggle = document.getElementById('quickAddToggle');
+        const quickAddFields = document.getElementById('quickAddFields');
+
+        if (quickAddToggle && quickAddFields) {
+            quickAddToggle.addEventListener('click', () => {
+                const isHidden = quickAddFields.classList.toggle('d-none');
+                quickAddToggle.setAttribute('aria-expanded', String(!isHidden));
+                quickAddToggle.innerHTML = isHidden
+                    ? '<i class="bi bi-chevron-down"></i>'
+                    : '<i class="bi bi-chevron-up"></i>';
+            });
+        }
+
+        const addTab = document.getElementById('add-tab');
+        if (addTab) {
+            addTab.addEventListener('shown.bs.tab', () => {
+                if (quickAddFields) quickAddFields.classList.remove('d-none');
+                if (quickAddToggle) {
+                    quickAddToggle.setAttribute('aria-expanded', 'true');
+                    quickAddToggle.innerHTML = '<i class="bi bi-chevron-up"></i>';
+                }
+            });
+        }
+
+        const redirectTab = new URLSearchParams(window.location.search).get('tab');
+        if (redirectTab === 'add') {
+            window.addEventListener('DOMContentLoaded', () => switchToTab('add-tab'));
+        }
+
+        const categorySelect = document.getElementById('categorySelect');
+        if (categorySelect) {
+            categorySelect.addEventListener('change', () => {
+                if (categorySelect.value === '__add_new_category__') {
+                    categorySelect.value = '';
+                    focusQuickAdd('category');
+                }
+            });
+        }
+
+        function focusQuickAdd(type) {
+            if (quickAddFields) quickAddFields.classList.remove('d-none');
+            if (quickAddToggle) {
+                quickAddToggle.setAttribute('aria-expanded', 'true');
+                quickAddToggle.innerHTML = '<i class="bi bi-chevron-up"></i>';
+            }
+
+            const input = document.getElementById(type === 'category' ? 'quickCategoryInput' : 'quickBillNameInput');
+            if (input) {
+                document.getElementById('quickAddSection').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                window.setTimeout(() => input.focus(), 350);
+            }
+        }
+
+        // Reminder filter and pagination
+        const reminderFilters = document.getElementById('reminderFilters');
+        const reminderHistoryBody = document.getElementById('reminderHistoryBody');
+        const reminderPagination = document.getElementById('reminderPagination');
+        let reminderFilter = 'all';
+        let reminderPage = 1;
+
+        if (reminderFilters) {
+            reminderFilters.addEventListener('click', event => {
+                const button = event.target.closest('button');
+                if (!button) return;
+                reminderFilter = button.getAttribute('data-filter') || 'all';
+                reminderPage = 1;
+                reminderFilters.querySelectorAll('button').forEach(btn => {
+                    btn.classList.remove('active', 'btn-primary', 'btn-success', 'btn-danger');
+                    if (btn.dataset.filter === 'success') btn.classList.add('btn-outline-success');
+                    else if (btn.dataset.filter === 'failed') btn.classList.add('btn-outline-danger');
+                    else btn.classList.add('btn-outline-primary');
+                });
+                button.classList.remove('btn-outline-primary', 'btn-outline-success', 'btn-outline-danger');
+                button.classList.add('active');
+                if (reminderFilter === 'success') button.classList.add('btn-success');
+                else if (reminderFilter === 'failed') button.classList.add('btn-danger');
+                else button.classList.add('btn-primary');
+                loadReminderData(reminderFilter, reminderPage);
+            });
+        }
+
+        if (reminderPagination) {
+            reminderPagination.addEventListener('click', event => {
+                const button = event.target.closest('[data-page]');
+                if (!button) return;
+                reminderPage = Number(button.getAttribute('data-page'));
+                loadReminderData(reminderFilter, reminderPage);
+            });
+        }
+
+        async function loadReminderData(filter = 'all', page = 1) {
+            try {
+                const params = new URLSearchParams({ filter, page: String(page), pageSize: '10' });
+                const response = await fetch('ReminderServlet?' + params.toString(), { cache: 'no-store' });
+                if ( response.status === 401) return;
+                if (!response.ok) throw new Error('Unable to load reminder history');
+                const data = await response.json();
+
+                if (document.getElementById('emailReminderToggle')) {
+                    document.getElementById('emailReminderToggle').checked = data.enabled !== false;
+                }
+
+                reminderHistoryBody.innerHTML = (data.history || []).length ? data.history.map(item => {
+                    const statusClass = item.status === 'SUCCESS' ? 'badge-active'
+                        : item.status === 'FAILED' ? 'bg-danger text-white'
+                        : 'bg-secondary text-white';
+                    const attempted = item.sentAt || item.attemptedAt;
+                    return `<tr>
+                        <td><strong>${escapeHtml(item.title)}</strong><div class="small text-muted">${formatCurrency(item.amount)}</div></td>
+                        <td><span class="badge bg-light text-dark border">${escapeHtml(item.itemType)}</span><div class="small text-muted mt-1">${escapeHtml(reminderLabel(item.type))}</div></td>
+                        <td>${escapeHtml(item.dueDate)}</td>
+                        <td><span class="badge ${statusClass} rounded-pill px-3">${item.status === 'SUCCESS' ? 'Sent' : item.status === 'FAILED' ? 'Failed' : escapeHtml(item.status)}</span></td>
+                        <td class="small">${attempted ? escapeHtml(formatReminderDate(attempted)) : '-'}</td>
+                    </tr>`;
+                }).join('') : '<tr><td colspan="5" class="text-center text-muted py-4">No reminder history found.</td></tr>';
+
+                renderReminderPagination(data.page, data.totalPages);
+            } catch (error) {
+                reminderHistoryBody.innerHTML = '<tr><td colspan="5" class="text-center text-danger py-4">Could not load reminder history.</td></tr>';
+            }
+        }
+
+        function reminderLabel(type) {
+            const labels = { UPCOMING: '7 days before', IMPORTANT: '3 days before', URGENT: '1 day before', DUE_TODAY: 'Due today', OVERDUE: 'Overdue' };
+            return labels[type] || type;
+        }
+
+        function formatReminderDate(value) {
+            const date = new Date(value);
+            return Number.isNaN(date.getTime()) ? value : date.toLocaleString('en-US', { timeZone: 'Asia/Kathmandu' });
+        }
+
+        function renderReminderPagination(currentPage, totalPages) {
+            if (!reminderPagination) return;
+            if (totalPages <= 1) {
+                reminderPagination.innerHTML = '';
+                return;
+            }
+            let html = `<li class="page-item ${currentPage <= 1 ? 'disabled' : ''}"><button class="page-link" data-page="${currentPage - 1}"><i class="bi bi-chevron-left"></i></button></li>`;
+            for (let pageNumber = 1; pageNumber <= totalPages; pageNumber++) {
+                if (pageNumber === 1 || pageNumber === totalPages || Math.abs(pageNumber - currentPage) <= 2) {
+                    html += `<li class="page-item ${pageNumber === currentPage ? 'active' : ''}"><button class="page-link" data-page="${pageNumber}">${pageNumber}</button></li>`;
+                }
+            }
+            html += `<li class="page-item ${currentPage >= totalPages ? 'disabled' : ''}"><button class="page-link" data-page="${currentPage + 1}"><i class="bi bi-chevron-right"></i></button></li>`;
+            reminderPagination.innerHTML = html;
+        }
+
+        loadReminderData();
+
+        // Send test email reminder
+        const sendEmailTestButton = document.getElementById('sendEmailTestButton');
+        if (sendEmailTestButton) {
+            sendEmailTestButton.addEventListener('click', async () => {
+                const original = sendEmailTestButton.innerHTML;
+                sendEmailTestButton.disabled = true;
+                sendEmailTestButton.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Sending...';
+                try {
+                    const response = await fetch('EmailTestServlet', { method: 'POST' });
+                    const data = await response.json().catch(() => ({}));
+                    if (!response.ok) throw new Error(data.error || 'Could not send the test email.');
+                    alert('Test email sent to ' + data.recipient + ' through ' + data.smtp + '.');
+                } catch (error) {
+                    alert(error.message);
+                } finally {
+                    sendEmailTestButton.disabled = false;
+                    sendEmailTestButton.innerHTML = original;
+                }
+            });
+        }
+    </script>
+    <script src="js/nav-state.js"></script>
+</body>
+</html>

@@ -9,25 +9,32 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Base64;
+import java.util.Properties;
 import java.util.UUID;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
 @WebServlet("/PaymentGatewayServlet")
 public class PaymentGatewayServlet extends HttpServlet {
+    private static final Properties GATEWAY_CONFIG = loadGatewayConfig();
+
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
@@ -48,6 +55,11 @@ public class PaymentGatewayServlet extends HttpServlet {
 
         String provider = normalize(request.getParameter("provider"));
         if (provider == null) {
+            response.sendRedirect("index.html?error=payment_provider_required");
+            return;
+        }
+
+        if (!"eSewa".equals(provider) && !"Khalti".equals(provider)) {
             response.sendRedirect("index.html?error=payment_provider_required");
             return;
         }
@@ -79,6 +91,11 @@ public class PaymentGatewayServlet extends HttpServlet {
             return;
         }
 
+        if (!"eSewa".equals(provider) && !"Khalti".equals(provider)) {
+            response.sendRedirect("index.html?error=payment_provider_required");
+            return;
+        }
+
         try {
             if ("eSewa".equals(provider)) {
                 verifyEsewa(request, response);
@@ -94,7 +111,11 @@ public class PaymentGatewayServlet extends HttpServlet {
     private void initiateEsewa(HttpServletRequest request, HttpServletResponse response,
                                Subscription subscription, int userId) throws Exception {
         String productCode = env("ESEWA_PRODUCT_CODE", "EPAYTEST");
-        String secretKey = env("ESEWA_SECRET_KEY", "8gBm/:&EnhH.1Q(1");
+        String secretKey = env("ESEWA_SECRET_KEY", "");
+        if (isPlaceholder(secretKey)) {
+            response.sendRedirect("index.html?error=esewa_not_configured");
+            return;
+        }
         String environment = env("ESEWA_ENV", "sandbox");
         String gatewayUrl = "sandbox".equalsIgnoreCase(environment)
                 ? "https://rc-epay.esewa.com.np/api/epay/main/v2/form"
@@ -134,7 +155,7 @@ public class PaymentGatewayServlet extends HttpServlet {
     private void initiateKhalti(HttpServletRequest request, HttpServletResponse response,
                                 Subscription subscription, int userId) throws Exception {
         String secretKey = env("KHALTI_SECRET_KEY", "");
-        if (secretKey.isBlank()) {
+        if (isPlaceholder(secretKey)) {
             response.sendRedirect("index.html?error=khalti_not_configured");
             return;
         }
@@ -146,6 +167,10 @@ public class PaymentGatewayServlet extends HttpServlet {
         String purchaseOrderId = "SUB_" + subscription.id + "_" + userId + "_" + UUID.randomUUID();
         String baseUrl = appBaseUrl(request);
         long amountPaisa = subscription.amount.movePointRight(2).longValueExact();
+        if (amountPaisa < 1000) {
+            response.sendRedirect("index.html?error=khalti_minimum_amount");
+            return;
+        }
 
         String json = "{"
                 + "\"return_url\":\"" + jsonEscape(baseUrl + "/PaymentGatewayServlet?provider=Khalti") + "\","
@@ -155,12 +180,14 @@ public class PaymentGatewayServlet extends HttpServlet {
                 + "\"purchase_order_name\":\"" + jsonEscape(subscription.title) + "\""
                 + "}";
 
+        HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
         HttpRequest apiRequest = HttpRequest.newBuilder(URI.create(apiBase + "/initiate/"))
                 .header("Authorization", "Key " + secretKey)
                 .header("Content-Type", "application/json")
+                .timeout(Duration.ofSeconds(30))
                 .POST(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8))
                 .build();
-        HttpResponse<String> apiResponse = HttpClient.newHttpClient().send(apiRequest, HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> apiResponse = client.send(apiRequest, HttpResponse.BodyHandlers.ofString());
         if (apiResponse.statusCode() >= 400) {
             response.sendRedirect("index.html?error=khalti_gateway_failed");
             return;
@@ -205,7 +232,11 @@ public class PaymentGatewayServlet extends HttpServlet {
             return;
         }
 
-        String secretKey = env("ESEWA_SECRET_KEY", "8gBm/:&EnhH.1Q(1");
+        String secretKey = env("ESEWA_SECRET_KEY", "");
+        if (isPlaceholder(secretKey)) {
+            response.sendRedirect("index.html?error=esewa_not_configured");
+            return;
+        }
         String expectedProductCode = env("ESEWA_PRODUCT_CODE", "EPAYTEST");
         if (!expectedProductCode.equals(productCode)) {
             response.sendRedirect("index.html?error=payment_verification_failed");
@@ -254,7 +285,7 @@ public class PaymentGatewayServlet extends HttpServlet {
         }
 
         String secretKey = env("KHALTI_SECRET_KEY", "");
-        if (secretKey.isBlank()) {
+        if (isPlaceholder(secretKey)) {
             response.sendRedirect("index.html?error=khalti_not_configured");
             return;
         }
@@ -263,12 +294,14 @@ public class PaymentGatewayServlet extends HttpServlet {
                 ? "https://dev.khalti.com/api/v2/epayment"
                 : "https://khalti.com/api/v2/epayment";
         String json = "{\"pidx\":\"" + jsonEscape(pidx) + "\"}";
+        HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
         HttpRequest lookupRequest = HttpRequest.newBuilder(URI.create(apiBase + "/lookup/"))
+                .timeout(Duration.ofSeconds(30))
                 .header("Authorization", "Key " + secretKey)
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8))
                 .build();
-        HttpResponse<String> lookup = HttpClient.newHttpClient().send(lookupRequest, HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> lookup = client.send(lookupRequest, HttpResponse.BodyHandlers.ofString());
         if (lookup.statusCode() >= 400) {
             response.sendRedirect("index.html?error=payment_verification_failed");
             return;
@@ -405,7 +438,7 @@ public class PaymentGatewayServlet extends HttpServlet {
     }
 
     private static String appBaseUrl(HttpServletRequest request) {
-        String configured = System.getenv("APP_BASE_URL");
+        String configured = env("APP_BASE_URL", "");
         if (!blank(configured)) return configured.replaceAll("/$", "");
         String contextPath = request.getContextPath();
         return request.getScheme() + "://" + request.getServerName()
@@ -414,8 +447,35 @@ public class PaymentGatewayServlet extends HttpServlet {
     }
 
     private static String env(String name, String fallback) {
-        String value = System.getenv(name);
-        return blank(value) ? fallback : value;
+        String propertyName = name.toLowerCase(java.util.Locale.ROOT).replace('_', '.');
+        String value = System.getProperty("subsync.gateway." + propertyName);
+        if (isPlaceholder(value)) value = null;
+        if (blank(value)) {
+            value = System.getenv(name);
+            if (isPlaceholder(value)) value = null;
+        }
+        if (blank(value)) value = GATEWAY_CONFIG.getProperty(propertyName);
+        return blank(value) ? fallback : value.trim();
+    }
+
+    private static Properties loadGatewayConfig() {
+        Properties properties = new Properties();
+        String catalinaBase = System.getProperty("catalina.base");
+        if (blank(catalinaBase)) return properties;
+
+        Path configPath = Path.of(catalinaBase, "conf", "subsync-gateway.properties");
+        if (!Files.isRegularFile(configPath)) return properties;
+        try (InputStream input = Files.newInputStream(configPath)) {
+            properties.load(input);
+            return properties;
+        } catch (IOException e) {
+            throw new ExceptionInInitializerError("Unable to load payment gateway configuration: " + e.getMessage());
+        }
+    }
+
+    private static boolean isPlaceholder(String value) {
+        return blank(value) || value.toLowerCase(java.util.Locale.ROOT).contains("your_")
+                || value.toLowerCase(java.util.Locale.ROOT).contains("replace_with");
     }
 
     private static String normalize(String value) {
@@ -433,11 +493,13 @@ public class PaymentGatewayServlet extends HttpServlet {
     }
 
     private static String escapeHtml(String value) {
-        return value.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;");
+        return value.replace("&", "&amp;").replace("\"", "&quot;")
+                .replace("<", "&lt;").replace(">", "&gt;");
     }
 
     private static String jsonEscape(String value) {
-        return value.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r");
+        return value.replace("\\", "\\\\").replace("\"", "\\\"")
+                .replace("\n", "\\n").replace("\r", "\\r");
     }
 
     private static String jsonStringValue(String json, String key) {

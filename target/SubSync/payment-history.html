@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Payment History - SubSync</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        body{background:#f8fafc;color:#1e293b;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}.navbar-custom{background:linear-gradient(135deg,#1e1b4b,#312e81)}.card-modern{border:0;border-radius:16px;box-shadow:0 8px 25px rgba(15,23,42,.07)}.summary-card{min-height:112px}.table th{font-size:.75rem;text-transform:uppercase;color:#64748b}.status-paid{background:#dcfce7;color:#15803d}.method-badge{background:#eff6ff;color:#1d4ed8;border:1px solid #dbeafe}@media(max-width:768px){.table th,.table td{white-space:nowrap}.container{padding-left:12px;padding-right:12px}}
+    </style>
+</head>
+<body>
+<nav class="navbar navbar-dark navbar-custom shadow-sm"><div class="container"><a class="navbar-brand fw-bold" href="index.html"><i class="bi bi-arrow-repeat me-2"></i>SubSync</a><a class="btn btn-outline-light btn-sm" href="bills.html"><i class="bi bi-arrow-left me-1"></i>Bill Management</a></div></nav>
+<main class="container py-4">
+    <div id="historyAlert"></div>
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4"><div><h3 class="fw-bold mb-1">Bill Payment History</h3><p class="text-muted mb-0">View and search all recorded bill payments. Payment methods are saved for your records; eSewa and Khalti are not processed through a gateway here.</p></div><a class="btn btn-primary" href="bills.html"><i class="bi bi-plus-lg me-1"></i>Manage Payments</a></div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-6"><div class="card card-modern summary-card p-3"><div class="d-flex justify-content-between"><div><div class="text-muted small">Paid This Month</div><h4 class="fw-bold text-success mb-0" id="paidThisMonth">Rs. 0.00</h4></div><i class="bi bi-calendar-check fs-3 text-success"></i></div></div></div>
+        <div class="col-md-6"><div class="card card-modern summary-card p-3"><div class="d-flex justify-content-between"><div><div class="text-muted small">Paid Overall</div><h4 class="fw-bold text-primary mb-0" id="paidOverall">Rs. 0.00</h4></div><i class="bi bi-wallet2 fs-3 text-primary"></i></div></div></div>
+    </div>
+
+    <div class="card card-modern p-3 p-md-4">
+        <div class="row g-2 mb-3">
+            <div class="col-lg-4"><label class="form-label small fw-semibold" for="paymentSearch">Search bill name</label><input id="paymentSearch" class="form-control" placeholder="e.g., May electricity"></div>
+            <div class="col-sm-6 col-lg-2"><label class="form-label small fw-semibold" for="paymentMethod">Payment method</label><select id="paymentMethod" class="form-select"><option value="all">All methods</option><option>eSewa</option><option>Khalti</option><option>Mobile Banking</option><option>Bank Transfer</option><option>Cash</option><option>Other</option></select></div>
+            <div class="col-sm-6 col-lg-2"><label class="form-label small fw-semibold" for="dateFrom">Date from</label><input id="dateFrom" type="date" class="form-control"></div>
+            <div class="col-sm-6 col-lg-2"><label class="form-label small fw-semibold" for="dateTo">Date to</label><input id="dateTo" type="date" class="form-control"></div>
+            <div class="col-sm-6 col-lg-2 d-flex align-items-end"><button id="clearPaymentFilters" class="btn btn-outline-secondary w-100"><i class="bi bi-x-circle me-1"></i>Clear</button></div>
+        </div>
+
+        <div class="table-responsive"><table class="table table-hover align-middle border mb-0"><thead class="table-light"><tr><th>Bill Name</th><th>Provider</th><th>Paid Amount</th><th>Payment Date</th><th>Method</th><th>Reference</th><th>Status</th><th></th></tr></thead><tbody id="paymentHistoryBody"><tr><td colspan="8" class="text-center text-muted py-4">Loading payment history...</td></tr></tbody></table></div>
+    </div>
+</main>
+
+<div class="modal fade" id="paymentDetailModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content border-0 rounded-4"><div class="modal-header"><h5 class="modal-title fw-bold">Payment Details</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="paymentDetails"></div></div></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+let paymentRows=[];const detailModal=new bootstrap.Modal(document.getElementById('paymentDetailModal'));
+const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const formatNPR=value=>'Rs. '+Number(value||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+async function loadPaymentHistory(){
+  if(dateFrom.value&&dateTo.value&&dateTo.value<dateFrom.value){showHistoryAlert('Date To cannot be before Date From.','danger');return;}
+  const params=new URLSearchParams({action:'paymentHistory',q:paymentSearch.value.trim(),method:paymentMethod.value,dateFrom:dateFrom.value,dateTo:dateTo.value});
+  try{const response=await fetch('BillServlet?'+params,{cache:'no-store'});if(response.status===401){location.href='login.html';return;}if(!response.ok)throw new Error('Could not load payment history');const data=await response.json();paymentRows=data.payments||[];paidThisMonth.textContent=formatNPR(data.paidThisMonth||0);paidOverall.textContent=formatNPR(data.paidOverall||0);renderPaymentRows(paymentRows);}catch(error){showHistoryAlert(error.message,'danger');}
+}
+function renderPaymentRows(rows){paymentHistoryBody.innerHTML=rows.length?rows.map(p=>`<tr><td><strong>${escapeHtml(p.billName)}</strong></td><td>${escapeHtml(p.providerName)}</td><td class="fw-semibold">${formatNPR(p.amount)}</td><td>${escapeHtml(p.paymentDate)}</td><td><span class="badge method-badge rounded-pill">${escapeHtml(p.paymentMethod)}</span></td><td><code>${escapeHtml(p.transactionReference||'-')}</code></td><td><span class="badge status-paid rounded-pill px-3">Paid</span></td><td><button class="btn btn-sm btn-outline-primary" onclick="showPaymentDetails(${p.paymentId})" title="View details"><i class="bi bi-eye"></i></button></td></tr>`).join(''):'<tr><td colspan="8" class="text-center text-muted py-4">No payment history found.</td></tr>';}
+function showPaymentDetails(paymentId){const p=paymentRows.find(item=>item.paymentId===paymentId);if(!p)return;paymentDetails.innerHTML=`<dl class="row mb-0"><dt class="col-5">Bill Name</dt><dd class="col-7">${escapeHtml(p.billName)}</dd><dt class="col-5">Provider</dt><dd class="col-7">${escapeHtml(p.providerName)}</dd><dt class="col-5">Paid Amount</dt><dd class="col-7 fw-bold text-success">${formatNPR(p.amount)}</dd><dt class="col-5">Payment Date</dt><dd class="col-7">${escapeHtml(p.paymentDate)}</dd><dt class="col-5">Payment Method</dt><dd class="col-7">${escapeHtml(p.paymentMethod)}</dd><dt class="col-5">Transaction Reference</dt><dd class="col-7"><code>${escapeHtml(p.transactionReference||'-')}</code></dd><dt class="col-5">Status</dt><dd class="col-7"><span class="badge status-paid rounded-pill px-3">${escapeHtml(p.paymentStatus||'Paid')}</span></dd></dl>`;detailModal.show();}
+function showHistoryAlert(message,type){historyAlert.innerHTML=`<div class="alert alert-${type} alert-dismissible">${escapeHtml(message)}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>`;}
+let searchTimer;paymentSearch.addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(loadPaymentHistory,300)});paymentMethod.addEventListener('change',loadPaymentHistory);dateFrom.addEventListener('change',loadPaymentHistory);dateTo.addEventListener('change',loadPaymentHistory);clearPaymentFilters.addEventListener('click',()=>{paymentSearch.value='';paymentMethod.value='all';dateFrom.value='';dateTo.value='';loadPaymentHistory();});loadPaymentHistory();
+</script>
+</body>
+</html>

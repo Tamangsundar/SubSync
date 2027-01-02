@@ -51,6 +51,11 @@ SUBSYNC WEB APPLICATION - VISUAL STUDIO CODE & TOMCAT SETUP
    - For production, change ESEWA_ENV and KHALTI_ENV to production and use merchant-issued credentials.
    - Never commit merchant secrets to source files or HTML.
    - The public callback URL must be HTTPS and externally reachable for real gateway testing.
+   - Gateway configuration can also be loaded from `<Tomcat CATALINA_BASE>/conf/subsync-gateway.properties`.
+     - eSewa sandbox uses product code `EPAYTEST` and its documented test signing key; these are already configured in the provided local Tomcat template.
+     - Khalti does not publish a universal sandbox secret key. Create a sandbox merchant at https://develop-admin.khalti.com/#/join/merchant and use its `live_secret_key` as `khalti.secret.key` in the Tomcat gateway properties file.
+     - Khalti sandbox test payer credentials are listed in the official docs: https://docs.khalti.com/khalti-epayment/.
+     - Localhost callbacks are suitable only for local browser-driven sandbox tests; production payments need a public HTTPS return URL and merchant credentials.
 
 6. AUTOMATIC EMAIL REMINDER SETUP
    - Set these environment variables before starting Tomcat:
@@ -65,9 +70,21 @@ SUBSYNC WEB APPLICATION - VISUAL STUDIO CODE & TOMCAT SETUP
      SMTP_FROM_NAME=SubSync
      SMTP_CONNECTION_TIMEOUT=10000
      SMTP_READ_TIMEOUT=10000
-   - Create a Gmail App Password instead of using the normal account password.
+   - For Gmail, enable 2-Step Verification and create a 16-character App Password at https://myaccount.google.com/apppasswords.
+     - Use the Gmail address for SMTP_USERNAME and the App Password for SMTP_APP_PASSWORD. Do not use your normal Gmail password.
+     - Restart Tomcat after changing environment variables.
+     - Log in, open the dashboard, and click **Send test email**. The test is sent to the email address registered for the current account.
    - Do not place SMTP credentials in HTML, JavaScript, source files or web.xml.
    - The app starts a daily reminder job for 8:00 AM Asia/Kathmandu.
    - Development trigger: POST http://localhost:8080/SubSync/EmailReminderTriggerServlet
    - The trigger is available only to an authenticated ADMIN account and only while EMAIL_MANUAL_TRIGGER_ENABLED=true.
    - notification_history prevents duplicate successful reminders for the same user, subscription, reminder type and due date.
+   - App-only alternative: create <Tomcat active CATALINA_BASE>/conf/subsync-smtp.properties:
+     smtp.username=<gmail-address>
+     smtp.app.password=<gmail-app-password>
+     smtp.host=smtp.gmail.com
+     smtp.port=587
+     smtp.ssl=false
+     smtp.from=<gmail-address>
+     smtp.from.name=SubSync
+   - Restrict access to the properties file using your operating system permissions. It should not be committed to Git.

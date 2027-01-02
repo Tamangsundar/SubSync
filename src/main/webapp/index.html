@@ -508,9 +508,14 @@
                             <h5 class="fw-bold mb-1"><i class="bi bi-envelope-at me-2 text-primary"></i>Email Reminders</h5>
                             <p class="text-muted small mb-0">Automatic reminders run daily at 8:00 AM (Asia/Kathmandu).</p>
                         </div>
-                        <div class="form-check form-switch fs-5">
-                            <input class="form-check-input" type="checkbox" id="emailReminderToggle" role="switch">
-                            <label class="form-check-label small fw-semibold" for="emailReminderToggle">Enable email reminders</label>
+                        <div class="d-flex align-items-center gap-3">
+                            <button type="button" id="sendEmailTestButton" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-send me-1"></i>Send test email
+                            </button>
+                            <div class="form-check form-switch fs-5 mb-0">
+                                <input class="form-check-input" type="checkbox" id="emailReminderToggle" role="switch">
+                                <label class="form-check-label small fw-semibold" for="emailReminderToggle">Enable email reminders</label>
+                            </div>
                         </div>
                     </div>
                     <div class="d-flex flex-wrap gap-2 mb-3" id="reminderFilters" aria-label="Reminder history filters">
@@ -1090,8 +1095,10 @@
                 const gatewayErrors = {
                     payment_cancelled: 'Payment was cancelled.',
                     payment_verification_failed: 'Payment could not be verified. No payment was recorded.',
+                    esewa_not_configured: 'eSewa sandbox credentials are missing or still placeholders. Check Tomcat conf/subsync-gateway.properties.',
                     khalti_not_configured: 'Khalti is not configured yet.',
                     khalti_gateway_failed: 'Could not start the Khalti payment.',
+                    khalti_minimum_amount: 'Khalti requires a minimum payment of NPR 10.',
                     payment_gateway_failed: 'The payment gateway could not be reached.',
                     payment_not_found: 'The subscription could not be found.',
                     payment_provider_required: 'Please select eSewa or Khalti.'
@@ -1370,6 +1377,27 @@
         }
 
         loadReminderData();
+
+        // Send test email reminder
+        const sendEmailTestButton = document.getElementById('sendEmailTestButton');
+        if (sendEmailTestButton) {
+            sendEmailTestButton.addEventListener('click', async () => {
+                const original = sendEmailTestButton.innerHTML;
+                sendEmailTestButton.disabled = true;
+                sendEmailTestButton.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Sending...';
+                try {
+                    const response = await fetch('EmailTestServlet', { method: 'POST' });
+                    const data = await response.json().catch(() => ({}));
+                    if (!response.ok) throw new Error(data.error || 'Could not send the test email.');
+                    alert('Test email sent to ' + data.recipient + ' through ' + data.smtp + '.');
+                } catch (error) {
+                    alert(error.message);
+                } finally {
+                    sendEmailTestButton.disabled = false;
+                    sendEmailTestButton.innerHTML = original;
+                }
+            });
+        }
     </script>
     <script src="js/nav-state.js"></script>
 </body>
